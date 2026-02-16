@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Models;
+
+<% if (dbType === 'mongodb') { %>
+use MongoDB\Laravel\Eloquent\Model;
+<% } else { %>
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+<% } %>
+
+class <%= capitalize(model.name) %> extends Model
+{
+    <% if (dbType !== 'mongodb') { %>
+    use HasFactory;
+    <% } %>
+
+    <% if (dbType === 'mongodb') { %>
+    protected $connection = 'mongodb';
+    <% } %>
+
+    protected $fillable = [
+        <% model.fields.forEach(function(field) { %>
+        '<%= field.name %>',
+        <% }); %>
+    ];
+}

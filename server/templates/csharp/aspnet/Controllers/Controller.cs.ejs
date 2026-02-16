@@ -1,0 +1,141 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using <%= namespace %>.Models;
+<% if (dbType !== 'mongodb') { %>
+using Microsoft.EntityFrameworkCore;
+using <%= namespace %>.Data;
+<% } else { %>
+using MongoDB.Driver;
+<% } %>
+
+namespace <%= namespace %>.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class <%= capitalize(model.name) %>Controller : ControllerBase
+    {
+        <% if (dbType !== 'mongodb') { %>
+        private readonly ApplicationDbContext _context;
+
+        public <%= capitalize(model.name) %>Controller(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        // GET: api/<%= capitalize(model.name) %>
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<<%= capitalize(model.name) %>>>> Get<%= capitalize(model.name) %>s()
+        {
+            return await _context.<%= capitalize(model.name) %>s.ToListAsync();
+        }
+
+        // GET: api/<%= capitalize(model.name) %>/5
+        [HttpGet("{id}")]
+        public async Task<ActionResult<<%= capitalize(model.name) %>>> Get<%= capitalize(model.name) %>(int id)
+        {
+            var item = await _context.<%= capitalize(model.name) %>s.FindAsync(id);
+
+            if (item == null)
+            {
+                return NotFound();
+            }
+
+            return item;
+        }
+
+        // PUT: api/<%= capitalize(model.name) %>/5
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Put<%= capitalize(model.name) %>(int id, <%= capitalize(model.name) %> item)
+        {
+            if (id != item.Id)
+            {
+                return BadRequest();
+            }
+
+            _context.Entry(item).State = EntityState.Modified;
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                if (!<%= capitalize(model.name) %>Exists(id))
+                {
+                    return NotFound();
+                }
+                else
+                {
+                    throw;
+                }
+            }
+
+            return NoContent();
+        }
+
+        // POST: api/<%= capitalize(model.name) %>
+        [HttpPost]
+        public async Task<ActionResult<<%= capitalize(model.name) %>>> Post<%= capitalize(model.name) %>(<%= capitalize(model.name) %> item)
+        {
+            _context.<%= capitalize(model.name) %>s.Add(item);
+            await _context.SaveChangesAsync();
+
+            return CreatedAtAction("Get<%= capitalize(model.name) %>", new { id = item.Id }, item);
+        }
+
+        // DELETE: api/<%= capitalize(model.name) %>/5
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete<%= capitalize(model.name) %>(int id)
+        {
+            var item = await _context.<%= capitalize(model.name) %>s.FindAsync(id);
+            if (item == null)
+            {
+                return NotFound();
+            }
+
+            _context.<%= capitalize(model.name) %>s.Remove(item);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        private bool <%= capitalize(model.name) %>Exists(int id)
+        {
+            return _context.<%= capitalize(model.name) %>s.Any(e => e.Id == id);
+        }
+        <% } else { %>
+        private readonly IMongoCollection<<%= capitalize(model.name) %>> _collection;
+
+        public <%= capitalize(model.name) %>Controller(IMongoClient client)
+        {
+            var database = client.GetDatabase("test"); // Should be injected or config
+            _collection = database.GetCollection<<%= capitalize(model.name) %>>("<%= model.name.toLowerCase() %>s");
+        }
+
+        [HttpGet]
+        public async Task<IEnumerable<<%= capitalize(model.name) %>>> Get()
+        {
+            return await _collection.Find(_ => true).ToListAsync();
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<<%= capitalize(model.name) %>>> Get(string id)
+        {
+            var item = await _collection.Find(x => x.Id == id).FirstOrDefaultAsync();
+            if (item is null)
+                return NotFound();
+            return item;
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Post(<%= capitalize(model.name) %> item)
+        {
+            await _collection.InsertOneAsync(item);
+            return CreatedAtAction(nameof(Get), new { id = item.Id }, item);
+        }
+        <% } %>
+    }
+}

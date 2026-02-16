@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\<%= capitalize(model.name) %>;
+use Illuminate\Http\Request;
+
+class <%= capitalize(model.name) %>Controller extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        return <%= capitalize(model.name) %>::all();
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            <% model.fields.forEach(function(field) { %>
+            <% if (field.required) { %>
+            '<%= field.name %>' => 'required',
+            <% } %>
+            <% }); %>
+        ]);
+
+        return <%= capitalize(model.name) %>::create($request->all());
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(string $id)
+    {
+        return <%= capitalize(model.name) %>::findOrFail($id);
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, string $id)
+    {
+        $<%= model.name.toLowerCase() %> = <%= capitalize(model.name) %>::findOrFail($id);
+        $<%= model.name.toLowerCase() %>->update($request->all());
+        return $<%= model.name.toLowerCase() %>;
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(string $id)
+    {
+        return <%= capitalize(model.name) %>::destroy($id);
+    }
+}

@@ -1,0 +1,63 @@
+import { Controller, Get, Post, Body, Param, Delete, Put } from '@nestjs/common';
+import { <%= capitalize(model.name) %>Service } from './<%= model.name.toLowerCase() %>.service';
+        import { Create<%= capitalize(model.name) %>Dto } from './dto/create-<%= model.name.toLowerCase() %>.dto';
+                import { Update<%= capitalize(model.name) %>Dto } from './dto/update-<%= model.name.toLowerCase() %>
+                        .dto';
+                        import { <%= capitalize(model.name) %> } from './interfaces/<%= model.name.toLowerCase() %>
+                                .interface';
+
+                                @Controller('<%= model.name.toLowerCase() %>')
+                                    export class <%= capitalize(model.name) %>Controller {
+                                        constructor(private readonly <%= model.name.toLowerCase() %>Service: <%=
+                                                capitalize(model.name) %>Service) {}
+
+                                                @Post()
+                                                create(@Body() create<%= capitalize(model.name) %>Dto: Create<%=
+                                                        capitalize(model.name) %>Dto): Promise<<%=
+                                                            capitalize(model.name) %>> {
+                                                            return this.<%= model.name.toLowerCase() %>
+                                                                Service.create(create<%= capitalize(model.name) %>Dto);
+                                                                    }
+
+                                                                    @Get()
+                                                                    findAll(): Promise<<%= capitalize(model.name) %>[]>
+                                                                        {
+                                                                        return this.<%= model.name.toLowerCase() %>
+                                                                            Service.findAll();
+                                                                            }
+
+                                                                            @Get(':id')
+                                                                            findOne(@Param('id') id: string): Promise
+                                                                            <<%= capitalize(model.name) %>> {
+                                                                                return this.<%= model.name.toLowerCase()
+                                                                                    %>Service.findOne(id);
+                                                                                    }
+
+                                                                                    @Put(':id')
+                                                                                    update(@Param('id') id: string,
+                                                                                    @Body() update<%=
+                                                                                        capitalize(model.name) %>Dto:
+                                                                                        Update<%= capitalize(model.name)
+                                                                                            %>Dto): Promise<<%=
+                                                                                                capitalize(model.name)
+                                                                                                %>> {
+                                                                                                return this.<%=
+                                                                                                    model.name.toLowerCase()
+                                                                                                    %>Service.update(id,
+                                                                                                    update<%=
+                                                                                                        capitalize(model.name)
+                                                                                                        %>Dto);
+                                                                                                        }
+
+                                                                                                        @Delete(':id')
+                                                                                                        remove(@Param('id')
+                                                                                                        id: string):
+                                                                                                        Promise<<%=
+                                                                                                            capitalize(model.name)
+                                                                                                            %>> {
+                                                                                                            return this.
+                                                                                                            <%= model.name.toLowerCase()
+                                                                                                                %>
+                                                                                                                Service.remove(id);
+                                                                                                                }
+                                                                                                                }

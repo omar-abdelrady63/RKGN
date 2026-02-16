@@ -1,0 +1,12 @@
+import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
+
+@Entity()
+export class <%= capitalize(model.name) %> {
+    @PrimaryGeneratedColumn()
+    id: number;
+
+    <% model.fields.forEach(field=> { %>
+        @Column({ length: 500 })
+        <%= field.name %>: <%= getNestJSType(field.type) %>;
+                <% }); %>
+                    }

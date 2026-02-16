@@ -1,0 +1,54 @@
+using <%= namespace %>.Data;
+<% if (dbType === 'mssql') { %>
+using Microsoft.EntityFrameworkCore;
+<% } else if (dbType === 'postgresql') { %>
+using Microsoft.EntityFrameworkCore;
+<% } else if (dbType === 'mysql') { %>
+using Microsoft.EntityFrameworkCore;
+<% } else if (dbType === 'mongodb') { %>
+using MongoDB.Driver;
+using <%= namespace %>.Models;
+<% } %>
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+
+builder.Services.AddControllers();
+// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+<% if (dbType === 'mssql') { %>
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+<% } else if (dbType === 'postgresql') { %>
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+<% } else if (dbType === 'mysql') { %>
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+<% } else if (dbType === 'mongodb') { %>
+builder.Services.AddSingleton<IMongoClient>(s =>
+    new MongoClient(builder.Configuration.GetConnectionString("MongoDB")));
+builder.Services.AddScoped(s =>
+    s.GetService<IMongoClient>().GetDatabase(builder.Configuration.GetValue<string>("DatabaseName")));
+<% } %>
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();

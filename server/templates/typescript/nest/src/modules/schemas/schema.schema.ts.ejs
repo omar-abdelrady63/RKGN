@@ -1,0 +1,8 @@
+import * as mongoose from 'mongoose';
+
+export const <%= capitalize(model.name) %>Schema = new mongoose.Schema({
+    <% model.fields.forEach(field=> { %>
+        <%= field.name %>: { type: <%= getMongooseType(field.type) %>, required: <%= field.required %>, unique: <%=
+                        field.unique %>, default: <%= field.default %> },
+                            <% }); %>
+                                }, { timestamps: true });

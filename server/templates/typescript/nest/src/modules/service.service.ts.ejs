@@ -1,0 +1,262 @@
+import { Inject, Injectable } from '@nestjs/common';
+<% if (dbType==='mongodb' ) { %>
+    import { Model } from 'mongoose';
+    import { <%= capitalize(model.name) %> } from './interfaces/<%= model.name.toLowerCase() %>.interface';
+            import { Create<%= capitalize(model.name) %>Dto } from './dto/create-<%= model.name.toLowerCase() %>.dto';
+                    import { Update<%= capitalize(model.name) %>Dto } from './dto/update-<%= model.name.toLowerCase() %>
+                            .dto';
+
+                            @Injectable()
+                            export class <%= capitalize(model.name) %>Service {
+                                constructor(
+                                @Inject('<%= model.name.toUpperCase() %>_MODEL')
+                                    private readonly <%= model.name.toLowerCase() %>Model: Model<<%=
+                                            capitalize(model.name) %>>,
+                                            ) {}
+
+                                            async create(create<%= capitalize(model.name) %>Dto: Create<%=
+                                                    capitalize(model.name) %>Dto): Promise<<%= capitalize(model.name) %>
+                                                        > {
+                                                        const created<%= capitalize(model.name) %> = new this.<%=
+                                                                model.name.toLowerCase() %>Model(create<%=
+                                                                    capitalize(model.name) %>Dto);
+                                                                    return created<%= capitalize(model.name) %>.save();
+                                                                        }
+
+                                                                        async findAll(): Promise<<%=
+                                                                            capitalize(model.name) %>[]> {
+                                                                            return this.<%= model.name.toLowerCase() %>
+                                                                                Model.find().exec();
+                                                                                }
+
+                                                                                async findOne(id: string): Promise<<%=
+                                                                                    capitalize(model.name) %>> {
+                                                                                    return this.<%=
+                                                                                        model.name.toLowerCase() %>
+                                                                                        Model.findById(id).exec();
+                                                                                        }
+
+                                                                                        async update(id: string, update
+                                                                                        <%= capitalize(model.name) %>
+                                                                                            Dto: Update<%=
+                                                                                                capitalize(model.name)
+                                                                                                %>Dto): Promise<<%=
+                                                                                                    capitalize(model.name)
+                                                                                                    %>> {
+                                                                                                    return this.<%=
+                                                                                                        model.name.toLowerCase()
+                                                                                                        %>
+                                                                                                        Model.findByIdAndUpdate(id,
+                                                                                                        update<%=
+                                                                                                            capitalize(model.name)
+                                                                                                            %>Dto, {
+                                                                                                            new: true
+                                                                                                            }).exec();
+                                                                                                            }
+
+                                                                                                            async
+                                                                                                            remove(id:
+                                                                                                            string):
+                                                                                                            Promise<<%=
+                                                                                                                capitalize(model.name)
+                                                                                                                %>> {
+                                                                                                                return
+                                                                                                                this.<%=
+                                                                                                                    model.name.toLowerCase()
+                                                                                                                    %>
+                                                                                                                    Model.findByIdAndDelete(id).exec();
+                                                                                                                    }
+                                                                                                                    }
+                                                                                                                    <% } else
+                                                                                                                        {
+                                                                                                                        %>
+                                                                                                                        import
+                                                                                                                        {
+                                                                                                                        Repository
+                                                                                                                        }
+                                                                                                                        from
+                                                                                                                        'typeorm';
+                                                                                                                        import
+                                                                                                                        {
+                                                                                                                        <%= capitalize(model.name)
+                                                                                                                            %>
+                                                                                                                            }
+                                                                                                                            from
+                                                                                                                            './entities/
+                                                                                                                            <%= model.name.toLowerCase()
+                                                                                                                                %>
+                                                                                                                                .entity';
+                                                                                                                                import
+                                                                                                                                {
+                                                                                                                                Create
+                                                                                                                                <%= capitalize(model.name)
+                                                                                                                                    %>
+                                                                                                                                    Dto
+                                                                                                                                    }
+                                                                                                                                    from
+                                                                                                                                    './dto/create-
+                                                                                                                                    <%= model.name.toLowerCase()
+                                                                                                                                        %>
+                                                                                                                                        .dto';
+                                                                                                                                        import
+                                                                                                                                        {
+                                                                                                                                        Update
+                                                                                                                                        <%= capitalize(model.name)
+                                                                                                                                            %>
+                                                                                                                                            Dto
+                                                                                                                                            }
+                                                                                                                                            from
+                                                                                                                                            './dto/update-
+                                                                                                                                            <%= model.name.toLowerCase()
+                                                                                                                                                %>
+                                                                                                                                                .dto';
+
+                                                                                                                                                @Injectable()
+                                                                                                                                                export
+                                                                                                                                                class
+                                                                                                                                                <%= capitalize(model.name)
+                                                                                                                                                    %>
+                                                                                                                                                    Service
+                                                                                                                                                    {
+                                                                                                                                                    constructor(
+                                                                                                                                                    @Inject('
+                                                                                                                                                    <%= model.name.toUpperCase()
+                                                                                                                                                        %>
+                                                                                                                                                        _REPOSITORY')
+                                                                                                                                                        private
+                                                                                                                                                        readonly
+                                                                                                                                                        <%= model.name.toLowerCase()
+                                                                                                                                                            %>
+                                                                                                                                                            Repository:
+                                                                                                                                                            Repository
+                                                                                                                                                            <<%= capitalize(model.name)
+                                                                                                                                                                %>
+                                                                                                                                                                >,
+                                                                                                                                                                )
+                                                                                                                                                                {}
+
+                                                                                                                                                                async
+                                                                                                                                                                create(create
+                                                                                                                                                                <%= capitalize(model.name)
+                                                                                                                                                                    %>
+                                                                                                                                                                    Dto:
+                                                                                                                                                                    Create
+                                                                                                                                                                    <%= capitalize(model.name)
+                                                                                                                                                                        %>
+                                                                                                                                                                        Dto):
+                                                                                                                                                                        Promise
+                                                                                                                                                                        <<%= capitalize(model.name)
+                                                                                                                                                                            %>
+                                                                                                                                                                            >
+                                                                                                                                                                            {
+                                                                                                                                                                            const
+                                                                                                                                                                            <%= model.name.toLowerCase()
+                                                                                                                                                                                %>
+                                                                                                                                                                                =
+                                                                                                                                                                                new
+                                                                                                                                                                                <%= capitalize(model.name)
+                                                                                                                                                                                    %>
+                                                                                                                                                                                    ();
+                                                                                                                                                                                    Object.assign(
+                                                                                                                                                                                    <%= model.name.toLowerCase()
+                                                                                                                                                                                        %>
+                                                                                                                                                                                        ,
+                                                                                                                                                                                        create
+                                                                                                                                                                                        <%= capitalize(model.name)
+                                                                                                                                                                                            %>
+                                                                                                                                                                                            Dto);
+                                                                                                                                                                                            return
+                                                                                                                                                                                            this.
+                                                                                                                                                                                            <%= model.name.toLowerCase()
+                                                                                                                                                                                                %>
+                                                                                                                                                                                                Repository.save(
+                                                                                                                                                                                                <%= model.name.toLowerCase()
+                                                                                                                                                                                                    %>
+                                                                                                                                                                                                    );
+                                                                                                                                                                                                    }
+
+                                                                                                                                                                                                    async
+                                                                                                                                                                                                    findAll():
+                                                                                                                                                                                                    Promise
+                                                                                                                                                                                                    <<%= capitalize(model.name)
+                                                                                                                                                                                                        %>
+                                                                                                                                                                                                        []>
+                                                                                                                                                                                                        {
+                                                                                                                                                                                                        return
+                                                                                                                                                                                                        this.
+                                                                                                                                                                                                        <%= model.name.toLowerCase()
+                                                                                                                                                                                                            %>
+                                                                                                                                                                                                            Repository.find();
+                                                                                                                                                                                                            }
+
+                                                                                                                                                                                                            async
+                                                                                                                                                                                                            findOne(id:
+                                                                                                                                                                                                            any):
+                                                                                                                                                                                                            Promise
+                                                                                                                                                                                                            <<%= capitalize(model.name)
+                                                                                                                                                                                                                %>
+                                                                                                                                                                                                                >
+                                                                                                                                                                                                                {
+                                                                                                                                                                                                                return
+                                                                                                                                                                                                                this.
+                                                                                                                                                                                                                <%= model.name.toLowerCase()
+                                                                                                                                                                                                                    %>
+                                                                                                                                                                                                                    Repository.findOne({
+                                                                                                                                                                                                                    where:
+                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                    id
+                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                    });
+                                                                                                                                                                                                                    }
+
+                                                                                                                                                                                                                    async
+                                                                                                                                                                                                                    update(id:
+                                                                                                                                                                                                                    any,
+                                                                                                                                                                                                                    update
+                                                                                                                                                                                                                    <%= capitalize(model.name)
+                                                                                                                                                                                                                        %>
+                                                                                                                                                                                                                        Dto:
+                                                                                                                                                                                                                        Update
+                                                                                                                                                                                                                        <%= capitalize(model.name)
+                                                                                                                                                                                                                            %>
+                                                                                                                                                                                                                            Dto):
+                                                                                                                                                                                                                            Promise
+                                                                                                                                                                                                                            <<%= capitalize(model.name)
+                                                                                                                                                                                                                                %>
+                                                                                                                                                                                                                                >
+                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                await
+                                                                                                                                                                                                                                this.
+                                                                                                                                                                                                                                <%= model.name.toLowerCase()
+                                                                                                                                                                                                                                    %>
+                                                                                                                                                                                                                                    Repository.update(id,
+                                                                                                                                                                                                                                    update
+                                                                                                                                                                                                                                    <%= capitalize(model.name)
+                                                                                                                                                                                                                                        %>
+                                                                                                                                                                                                                                        Dto);
+                                                                                                                                                                                                                                        return
+                                                                                                                                                                                                                                        this.findOne(id);
+                                                                                                                                                                                                                                        }
+
+                                                                                                                                                                                                                                        async
+                                                                                                                                                                                                                                        remove(id:
+                                                                                                                                                                                                                                        any):
+                                                                                                                                                                                                                                        Promise
+                                                                                                                                                                                                                                        <<%= capitalize(model.name)
+                                                                                                                                                                                                                                            %>
+                                                                                                                                                                                                                                            >
+                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                            const
+                                                                                                                                                                                                                                            entity
+                                                                                                                                                                                                                                            =
+                                                                                                                                                                                                                                            await
+                                                                                                                                                                                                                                            this.findOne(id);
+                                                                                                                                                                                                                                            return
+                                                                                                                                                                                                                                            this.
+                                                                                                                                                                                                                                            <%= model.name.toLowerCase()
+                                                                                                                                                                                                                                                %>
+                                                                                                                                                                                                                                                Repository.remove(entity);
+                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                <% }
+                                                                                                                                                                                                                                                    %>

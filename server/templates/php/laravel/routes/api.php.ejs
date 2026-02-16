@@ -1,0 +1,21 @@
+<?php
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+<% if (project.models && project.models.length > 0) { %>
+<% project.models.forEach(function(model) { %>
+use App\Http\Controllers\<%= capitalize(model.name) %>Controller;
+<% }); %>
+<% } %>
+
+Route::get('/user', function (Request $request) {
+    return $request->user();
+})->middleware('auth:sanctum');
+
+<% if (project.models && project.models.length > 0) { %>
+<% project.models.forEach(function(model) { %>
+<% if (model.crud) { %>
+Route::apiResource('<%= model.name.toLowerCase() %>s', <%= capitalize(model.name) %>Controller::class);
+<% } %>
+<% }); %>
+<% } %>

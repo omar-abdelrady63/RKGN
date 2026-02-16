@@ -1,0 +1,33 @@
+package com.example.<%= packageName %>.service;
+
+    import com.example.<%= packageName %>.model.<%= sanitizedName %>;
+            import com.example.<%= packageName %>.repository.<%= sanitizedName %>Repository;
+                    import org.springframework.beans.factory.annotation.Autowired;
+                    import org.springframework.stereotype.Service;
+
+                    import java.util.List;
+                    import java.util.Optional;
+
+                    @Service
+                    public class <%= sanitizedName %>Service {
+
+                        @Autowired
+                        private <%= sanitizedName %>Repository repository;
+
+                            public List<<%= sanitizedName %>> findAll() {
+                                return repository.findAll();
+                                }
+
+                                public Optional<<%= sanitizedName %>> findById(String id) {
+                                    return repository.findById(id);
+                                    }
+
+                                    public <%= sanitizedName %> save(<%= sanitizedName %>
+                                            <%= sanitizedName.toLowerCase() %>) {
+                                                return repository.save(<%= sanitizedName.toLowerCase() %>);
+                                                    }
+
+                                                    public void deleteById(String id) {
+                                                    repository.deleteById(id);
+                                                    }
+                                                    }

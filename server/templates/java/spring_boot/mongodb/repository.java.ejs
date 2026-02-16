@@ -1,0 +1,9 @@
+package com.example.<%= packageName %>.repository;
+
+    import com.example.<%= packageName %>.model.<%= sanitizedName %>;
+            import org.springframework.data.mongodb.repository.MongoRepository;
+            import org.springframework.stereotype.Repository;
+
+            @Repository
+            public interface <%= sanitizedName %>Repository extends MongoRepository<<%= sanitizedName %>, String> {
+                    }

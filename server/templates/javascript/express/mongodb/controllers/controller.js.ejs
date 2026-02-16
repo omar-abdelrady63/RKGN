@@ -1,0 +1,55 @@
+// Controller for <%= model.name %>
+<% 
+// Sanitize model name for use in code 
+const sanitizedName = model.name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, ''); 
+%>
+const <%= sanitizedName %> = require('../models/<%= sanitizedName %>');
+
+exports.getAll = async (req, res) => {
+    try {
+        const items = await <%= sanitizedName %>.find();
+        res.json(items);
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+};
+
+exports.getOne = async (req, res) => {
+    try {
+        const item = await <%= sanitizedName %>.findById(req.params.id);
+        if (!item) return res.status(404).json({ message: 'Item not found' });
+        res.json(item);
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+};
+
+exports.create = async (req, res) => {
+    const item = new <%= sanitizedName %>(req.body);
+    try {
+        const newItem = await item.save();
+        res.status(201).json(newItem);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+};
+
+exports.update = async (req, res) => {
+    try {
+        const item = await <%= sanitizedName %>.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        if (!item) return res.status(404).json({ message: 'Item not found' });
+        res.json(item);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+};
+
+exports.delete = async (req, res) => {
+    try {
+        const item = await <%= sanitizedName %>.findByIdAndDelete(req.params.id);
+        if (!item) return res.status(404).json({ message: 'Item not found' });
+        res.json({ message: 'Item deleted' });
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+};

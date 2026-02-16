@@ -1,0 +1,9 @@
+package com.example.<%= packageName %>.repository;
+
+    import com.example.<%= packageName %>.model.<%= sanitizedName %>;
+            import org.springframework.data.jpa.repository.JpaRepository;
+            import org.springframework.stereotype.Repository;
+
+            @Repository
+            public interface <%= sanitizedName %>Repository extends JpaRepository<<%= sanitizedName %>, Long> {
+                    }

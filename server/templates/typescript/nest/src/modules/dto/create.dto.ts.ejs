@@ -1,0 +1,5 @@
+export class Create<%= capitalize(model.name) %>Dto {
+    <% model.fields.forEach(field=> { %>
+        readonly <%= field.name %>: <%= getNestJSType(field.type) %>;
+                <% }); %>
+                    }

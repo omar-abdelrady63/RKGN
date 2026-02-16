@@ -1,0 +1,8 @@
+spring.datasource.url=<%= dbConfig.uri || 'jdbc:mysql://localhost:3306/' + projectName %>
+    spring.datasource.username=<%= dbConfig.username || 'root' %>
+        spring.datasource.password=<%= dbConfig.password || 'password' %>
+            spring.jpa.hibernate.ddl-auto=update
+            spring.jpa.show-sql=true
+            spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQL8Dialect
+            spring.application.name=<%= projectName %>
+                server.port=8080

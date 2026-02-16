@@ -1,0 +1,19 @@
+﻿const mongoose = require('mongoose');
+<% const sanitizedName=model.name.replace(/\s+/g, '_' ).replace(/[^a-zA-Z0-9_]/g, '' ); %>
+
+    const <%= sanitizedName %>Schema = new mongoose.Schema({
+        <% model.fields.forEach((field, index)=> {
+            const sanitizedFieldName = field.name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
+            %>
+            <%= sanitizedFieldName %>: {
+                type: <%= field.type %>,
+                    <% if (field.required) { %>required: true,<% } %>
+                            <% if (field.unique) { %>unique: true,<% } %>
+                                    <% if (field.default !==undefined && field.default !==null && field.default !=='' )
+                                        { %>default: '<%= field.default %>',<% } %>
+                                                }<%= index < model.fields.length - 1 ? ',' : '' %>
+                                                    <% }); %>
+                                                        }, { timestamps: true });
+
+                                                        module.exports = mongoose.model('<%= sanitizedName %>',
+                                                            <%=sanitizedName %>Schema);

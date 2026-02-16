@@ -1,0 +1,40 @@
+package com.example.<%= packageName %>.model;
+
+    import jakarta.persistence.*;
+
+    @Entity
+    @Table(name = "<%= sanitizedName.toLowerCase() %>s")
+        public class <%= sanitizedName %> {
+
+            @Id
+            @GeneratedValue(strategy = GenerationType.IDENTITY)
+            private Long id;
+
+            <% model.fields.forEach(function(field) { %>
+                @Column(name = "<%= field.name %>")
+                    private <%= getJavaType(field.type) %>
+                        <%= field.name %>;
+                            <% }); %>
+
+                                public <%= sanitizedName %>() {}
+
+                                    public Long getId() {
+                                    return id;
+                                    }
+
+                                    public void setId(Long id) {
+                                    this.id = id;
+                                    }
+
+                                    <% model.fields.forEach(function(field) { %>
+                                        public <%= getJavaType(field.type) %> get<%= capitalize(field.name) %>() {
+                                                return <%= field.name %>;
+                                                    }
+
+                                                    public void set<%= capitalize(field.name) %>(<%=
+                                                            getJavaType(field.type) %>
+                                                            <%= field.name %>) {
+                                                                this.<%= field.name %> = <%= field.name %>;
+                                                                        }
+                                                                        <% }); %>
+                                                                            }

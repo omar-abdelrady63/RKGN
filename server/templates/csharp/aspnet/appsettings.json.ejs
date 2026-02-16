@@ -1,0 +1,19 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  <% if (dbType === 'mongodb') { %>
+  "ConnectionStrings": {
+    "MongoDB": "mongodb://<%= dbConfig.host || 'localhost' %>:<%= dbConfig.port || 27017 %>"
+  },
+  "DatabaseName": "<%= dbConfig.database || projectName %>"
+  <% } else { %>
+  "ConnectionStrings": {
+    "DefaultConnection": "<% if (dbType === 'mssql') { %>Server=<%= dbConfig.host || 'localhost' %>;Database=<%= dbConfig.database || projectName %>;User Id=<%= dbConfig.user || 'sa' %>;Password=<%= dbConfig.password || 'yourStrong(!)Password' %>;TrustServerCertificate=True;<% } else if (dbType === 'postgresql') { %>Host=<%= dbConfig.host || 'localhost' %>;Database=<%= dbConfig.database || projectName %>;Username=<%= dbConfig.user || 'postgres' %>;Password=<%= dbConfig.password || 'postgres' %> <% } else if (dbType === 'mysql') { %>Server=<%= dbConfig.host || 'localhost' %>;Database=<%= dbConfig.database || projectName %>;User=<%= dbConfig.user || 'root' %>;Password=<%= dbConfig.password || '' %>;<% } %>"
+  }
+  <% } %>
+}

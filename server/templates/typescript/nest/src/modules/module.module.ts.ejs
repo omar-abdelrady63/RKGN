@@ -1,0 +1,15 @@
+import { Module } from '@nestjs/common';
+import { <%= capitalize(model.name) %>Controller } from './<%= model.name.toLowerCase() %>.controller';
+        import { <%= capitalize(model.name) %>Service } from './<%= model.name.toLowerCase() %>.service';
+                import { <%= capitalize(model.name) %>Providers } from './<%= model.name.toLowerCase() %>.providers';
+                        import { DatabaseModule } from '../../database/database.module';
+
+                        @Module({
+                        imports: [DatabaseModule],
+                        controllers: [<%= capitalize(model.name) %>Controller],
+                            providers: [
+                            <%= capitalize(model.name) %>Service,
+                                ...<%= capitalize(model.name) %>Providers,
+                                    ],
+                                    })
+                                    export class <%= capitalize(model.name) %>Module {}

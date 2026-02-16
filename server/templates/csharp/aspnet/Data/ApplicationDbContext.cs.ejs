@@ -1,0 +1,19 @@
+using Microsoft.EntityFrameworkCore;
+using <%= namespace %>.Models;
+
+namespace <%= namespace %>.Data
+{
+    public class ApplicationDbContext : DbContext
+    {
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+            : base(options)
+        {
+        }
+
+        <% if (project.models) { %>
+        <% project.models.forEach(model => { %>
+        public DbSet<<%= capitalize(model.name) %>> <%= capitalize(model.name) %>s { get; set; }
+        <% }); %>
+        <% } %>
+    }
+}
