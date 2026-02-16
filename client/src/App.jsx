@@ -13,9 +13,12 @@ import EditProject from './pages/EditProject';
 import ProjectViewer from './pages/ProjectViewer';
 import Settings from './pages/Settings';
 
+import AnalyticsTracker from './components/AnalyticsTracker';
+
 function App() {
   return (
     <Router>
+      <AnalyticsTracker />
       <AuthProvider>
         <Routes>
           {/* Public Routes */}
