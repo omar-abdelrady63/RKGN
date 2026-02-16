@@ -55,7 +55,7 @@ export default function MainLayout() {
                     bgcolor: 'background.default',
                     color: 'text.primary',
                     backgroundImage: mode === 'dark' ? 'radial-gradient(circle at 50% 50%, #1a202c 0%, #000000 100%)' : 'none',
-                    backgroundAttachment: 'fixed' // Ensure gradient stays fixed on scroll
+                    backgroundAttachment: 'fixed'
                 }}>
                     <AppBar position="sticky" color="transparent" elevation={0} sx={{ backdropFilter: 'blur(10px)', borderBottom: '1px solid', borderColor: 'divider' }}>
                         <Toolbar>

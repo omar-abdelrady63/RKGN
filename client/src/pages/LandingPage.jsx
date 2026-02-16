@@ -8,9 +8,8 @@ import CodeIcon from '@mui/icons-material/Code';
 import SpeedIcon from '@mui/icons-material/Speed';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 
-// Styled Components for Dark Glassmorphism Theme
 const PageWrapper = styled(Box)({
-  backgroundColor: '#050505', // Deep black background
+  backgroundColor: '#050505',
   minHeight: '100vh',
   color: '#ffffff',
   overflowX: 'hidden',
@@ -33,7 +32,7 @@ const GlassCard = styled(Card)({
 });
 
 const GradientText = styled(Typography)({
-  background: 'linear-gradient(135deg, #00f260 0%, #0575E6 100%)', // Vibrant green-blue gradient
+  background: 'linear-gradient(135deg, #00f260 0%, #0575E6 100%)',
   WebkitBackgroundClip: 'text',
   WebkitTextFillColor: 'transparent',
   fontWeight: 800,
@@ -55,7 +54,6 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const { isAuthenticated, loading } = useContext(AuthContext);
 
-  // Intro Animation Variants
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -88,7 +86,6 @@ export default function LandingPage() {
   useEffect(() => {
     if (!introComplete) {
       document.body.style.overflow = 'hidden';
-      // Multiple event listeners to ensure capture
       window.addEventListener('wheel', handleInteraction);
       window.addEventListener('touchmove', handleInteraction);
       window.addEventListener('click', handleInteraction);

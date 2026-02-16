@@ -8,7 +8,6 @@ export default function TechStackStep({ formData, setFormData }) {
         if (lang === 'python') framework = 'django';
         if (lang === 'java') framework = 'spring_boot';
         if (lang === 'typescript') framework = 'nest';
-        if (lang === 'typescript') framework = 'nest';
         if (lang === 'php') framework = 'laravel';
         if (lang === 'csharp') framework = 'aspnet';
 
@@ -39,7 +38,6 @@ export default function TechStackStep({ formData, setFormData }) {
                     <MenuItem value="typescript">TypeScript</MenuItem>
                     <MenuItem value="python">Python</MenuItem>
                     <MenuItem value="java">Java</MenuItem>
-                    <MenuItem value="java">Java</MenuItem>
                     <MenuItem value="php">PHP</MenuItem>
                     <MenuItem value="csharp">C#</MenuItem>
                 </TextField>
@@ -56,7 +54,6 @@ export default function TechStackStep({ formData, setFormData }) {
                     <MenuItem value="express">Express</MenuItem>
                     <MenuItem value="nest">Nest.js</MenuItem>
                     <MenuItem value="django">Django</MenuItem>
-                    <MenuItem value="spring_boot">Spring Boot</MenuItem>
                     <MenuItem value="spring_boot">Spring Boot</MenuItem>
                     <MenuItem value="laravel">Laravel</MenuItem>
                     <MenuItem value="aspnet">ASP.NET Core</MenuItem>

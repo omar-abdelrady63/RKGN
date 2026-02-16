@@ -25,6 +25,23 @@ class CodeGenerator {
         return name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
     }
 
+    async renderTemplateWithFallback(templateName, outputPath, context) {
+        let templatePath = path.join(this.baseTemplatePath, templateName);
+        if (!fs.existsSync(templatePath)) {
+            templatePath = path.join(this.baseTemplatePath, '..', templateName);
+        }
+
+        if (fs.existsSync(templatePath)) {
+            try {
+                const content = await ejs.renderFile(templatePath, context);
+                return { path: outputPath, content };
+            } catch (err) {
+                console.error(`[CodeGen] Error rendering ${templateName}:`, err);
+            }
+        }
+        return null;
+    }
+
     getLaravelFieldType(type, name) {
         // console.log(`getLaravelFieldType called with: type=${type}, name=${name}`);
         if (name === 'id') return 'id';
@@ -119,6 +136,9 @@ class CodeGenerator {
             }
         }
 
+        const readmeFile = await this.renderTemplateWithFallback('README.md.ejs', 'README.md', context);
+        if (readmeFile) files.push(readmeFile);
+
         return files;
     }
 
@@ -179,6 +199,12 @@ class CodeGenerator {
             files.push({ path: `${appName}/views.py`, content: 'from django.shortcuts import render\n# Create your views here.\n' });
         }
 
+        const readmeFile = await this.renderTemplateWithFallback('README.md.ejs', 'README.md', context);
+        if (readmeFile) files.push(readmeFile);
+
+        const envFile = await this.renderTemplateWithFallback('.env.ejs', '.env', context);
+        if (envFile) files.push(envFile);
+
         return files;
     }
 
@@ -236,6 +262,13 @@ class CodeGenerator {
         } else {
             console.log('[CodeGen] No models to process');
         }
+
+        const readmeFile = await this.renderTemplateWithFallback('README.md.ejs', 'README.md', { project: this.project });
+        if (readmeFile) files.push(readmeFile);
+
+
+        const envFile = await this.renderTemplateWithFallback('.env.ejs', '.env', { project: this.project });
+        if (envFile) files.push(envFile);
 
         console.log(`[CodeGen] Successfully generated ${files.length} files`);
         return files;
@@ -313,6 +346,15 @@ class CodeGenerator {
             }
         }
 
+        const readmeContent = await ejs.renderFile(path.join(this.baseTemplatePath, 'README.md.ejs'), context);
+        files.push({ path: 'README.md', content: readmeContent });
+
+        const envTemplatePath = path.join(this.baseTemplatePath, '.env.ejs');
+        if (fs.existsSync(envTemplatePath)) {
+            const envContent = await ejs.renderFile(envTemplatePath, context);
+            files.push({ path: '.env', content: envContent });
+        }
+
         return files;
     }
 
@@ -361,6 +403,9 @@ class CodeGenerator {
                 }
             }
         }
+
+        const readmeContent = await ejs.renderFile(path.join(this.baseTemplatePath, 'README.md.ejs'), context);
+        files.push({ path: 'README.md', content: readmeContent });
 
         return files;
     }
@@ -412,6 +457,9 @@ class CodeGenerator {
 
             files.push({ path: `Data/ApplicationDbContext.cs`, content: await ejs.renderFile(path.join(this.baseTemplatePath, 'Data/ApplicationDbContext.cs.ejs'), context) });
         }
+
+        const readmeContent = await ejs.renderFile(path.join(this.baseTemplatePath, 'README.md.ejs'), context);
+        files.push({ path: 'README.md', content: readmeContent });
 
         return files;
     }

@@ -6,14 +6,14 @@ export const getDesignTokens = (mode) => ({
         ...(mode === 'dark'
             ? {
                 primary: {
-                    main: '#0575E6', // Blue from Landing Page
+                    main: '#0575E6',
                 },
                 secondary: {
-                    main: '#00f260', // Green from Landing Page
+                    main: '#00f260',
                 },
                 background: {
-                    default: '#050505', // Deep black
-                    paper: 'rgba(255, 255, 255, 0.03)', // Glass effect
+                    default: '#050505',
+                    paper: 'rgba(255, 255, 255, 0.03)',
                 },
                 text: {
                     primary: '#ffffff',
@@ -21,7 +21,6 @@ export const getDesignTokens = (mode) => ({
                 },
             }
             : {
-                // Keep light mode as is for now, or could adjust later
                 primary: {
                     main: '#1976d2',
                 },
@@ -67,7 +66,7 @@ export const getDesignTokens = (mode) => ({
         MuiButton: {
             styleOverrides: {
                 root: {
-                    borderRadius: 30, // Pill shape like Landing Page
+                    borderRadius: 30,
                     padding: '8px 24px',
                     boxShadow: 'none',
                     '&:hover': {
@@ -76,7 +75,7 @@ export const getDesignTokens = (mode) => ({
                 },
                 containedPrimary: {
                     background: mode === 'dark'
-                        ? 'linear-gradient(90deg, #00f260 0%, #0575E6 100%)' // Gradient from Landing Page
+                        ? 'linear-gradient(90deg, #00f260 0%, #0575E6 100%)'
                         : 'linear-gradient(45deg, #1976d2 30%, #42a5f5 90%)',
                     color: mode === 'dark' ? '#ffffff' : '#fff',
                 },

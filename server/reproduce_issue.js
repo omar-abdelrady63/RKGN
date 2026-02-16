@@ -41,7 +41,6 @@ async function run() {
             console.log("Written models to models.log");
         }
 
-        // Try explicit model version
         const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
         const prompt = `TEST PROMPT`;

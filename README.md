@@ -1,5 +1,5 @@
-# 4MULA - MERN Stack Project Generator
-4MULA is a powerful MERN stack project generator designed to accelerate development by providing boilerplate code, authentication, and deployment configurations out of the box.
+# RKGN - MERN Stack Project Generator
+RKGN is a powerful MERN stack project generator designed to accelerate development by providing boilerplate code, authentication, and deployment configurations out of the box.
 
 ## 🚀 Tech Stack
 
@@ -25,8 +25,8 @@
 
 1.  **Clone the repository**
     ```bash
-    git clone https://github.com/yourusername/4MULA.git
-    cd 4MULA
+    git clone https://github.com/omar-abdelrady63/RKGN.git
+    cd RKGN
     ```
 
 2.  **Install Client Dependencies**

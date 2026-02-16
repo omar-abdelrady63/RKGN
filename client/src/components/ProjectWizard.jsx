@@ -19,6 +19,7 @@ export default function ProjectWizard({ initialData, isEditMode = false }) {
 
     const defaultData = {
         projectName: '',
+        projectSlug: '',
         description: '',
         language: 'javascript',
         framework: 'express',
@@ -30,6 +31,14 @@ export default function ProjectWizard({ initialData, isEditMode = false }) {
     const [formData, setFormData] = useState(initialData || defaultData);
 
     const handleNext = async () => {
+        if (activeStep === 1) {
+            if (!formData.projectName || !formData.projectName.trim()) {
+                setError('Project Name is required');
+                return;
+            }
+        }
+        setError('');
+
         if (activeStep === steps.length - 1) {
             await handleSubmit();
         } else {

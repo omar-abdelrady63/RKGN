@@ -4,7 +4,6 @@ const api = axios.create({
     baseURL: '/api'
 });
 
-// Interceptor to add token to requests
 api.interceptors.request.use(
     config => {
         const token = localStorage.getItem('token');

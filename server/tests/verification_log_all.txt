@@ -1,0 +1,24 @@
+--- Verifying All Templates for README and .env ---
+
+[TEST] Express (JS) + MongoDB
+PASS: README.md generated
+PASS: .env generated
+
+[TEST] NestJS (TS) + MongoDB
+PASS: README.md generated
+PASS: .env generated
+
+[TEST] Laravel (PHP) + MySQL
+PASS: README.md generated
+
+[TEST] Spring Boot (Java) + PostgreSQL
+PASS: README.md generated
+
+[TEST] Django (Python) + PostgreSQL
+PASS: README.md generated
+PASS: .env generated
+
+[TEST] ASP.NET Core (C#) + MSSQL
+PASS: README.md generated
+
+--- ALL TESTS PASSED ---

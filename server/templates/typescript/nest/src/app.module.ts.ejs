@@ -2,19 +2,23 @@ import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { DatabaseModule } from './database/database.module';
-<% project.models.forEach(model=> { %>
-    import { <%= capitalize(model.name) %>Module } from './modules/<%= model.name.toLowerCase() %>/<%=
-                model.name.toLowerCase() %>.module';
-                <% }); %>
+<% if (project.models) { %>
+    <% project.models.forEach(model=> { %>
+        import { <%= capitalize(model.name) %>Module } from './modules/<%= model.name.toLowerCase() %>/<%=
+                    model.name.toLowerCase() %>.module';
+                    <% }); %>
+                        <% } %>
 
-                    @Module({
-                    imports: [
-                    DatabaseModule,
-                    <% project.models.forEach(model=> { %>
-                        <%= capitalize(model.name) %>Module,
-                            <% }); %>
-                                ],
-                                controllers: [AppController],
-                                providers: [AppService],
-                                })
-                                export class AppModule {}
+                            @Module({
+                            imports: [
+                            DatabaseModule,
+                            <% if (project.models) { %>
+                                <% project.models.forEach(model=> { %>
+                                    <%= capitalize(model.name) %>Module,
+                                        <% }); %>
+                                            <% } %>
+                                                ],
+                                                controllers: [AppController],
+                                                providers: [AppService],
+                                                })
+                                                export class AppModule {}

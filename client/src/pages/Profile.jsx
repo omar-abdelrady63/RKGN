@@ -13,7 +13,6 @@ export default function Profile() {
         const file = event.target.files[0];
         if (!file) return;
 
-        // Basic validation
         if (file.size > 5 * 1024 * 1024) {
             setMessage({ type: 'error', text: 'File size too large (max 5MB)' });
             return;
