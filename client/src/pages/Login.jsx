@@ -6,6 +6,7 @@ import GoogleIcon from '@mui/icons-material/Google';
 import GitHubIcon from '@mui/icons-material/GitHub';
 import CustomButton from '../components/common/CustomButton';
 import CardWrapper from '../components/common/CardWrapper';
+import SEO from '../components/SEO';
 
 export default function Login() {
     const [formData, setFormData] = useState({ email: '', password: '' });
@@ -36,6 +37,7 @@ export default function Login() {
             minHeight: 'calc(100vh - 64px)',
             py: 4
         }}>
+            <SEO title="Login" description="Login to your RKGN account." />
             <CardWrapper
                 sx={{
                     maxWidth: 400,

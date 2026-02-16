@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import CardWrapper from '../components/common/CardWrapper';
 import CustomButton from '../components/common/CustomButton';
 import Swal from 'sweetalert2';
+import SEO from '../components/SEO';
 
 export default function Dashboard() {
     const [projects, setProjects] = useState([]);
@@ -98,6 +99,7 @@ export default function Dashboard() {
 
     return (
         <Box>
+            <SEO title="Dashboard" description="Manage your backend projects." />
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
                 <Typography variant="h4" fontWeight="700">My Projects</Typography>
                 <CustomButton

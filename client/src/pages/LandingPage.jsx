@@ -7,6 +7,7 @@ import { styled } from '@mui/material/styles';
 import CodeIcon from '@mui/icons-material/Code';
 import SpeedIcon from '@mui/icons-material/Speed';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import SEO from '../components/SEO';
 
 const PageWrapper = styled(Box)({
   backgroundColor: '#050505',
@@ -106,6 +107,11 @@ export default function LandingPage() {
 
   return (
     <PageWrapper>
+      <SEO
+        title="Home"
+        description="Architect your next big idea with RKGN. Generate production-ready backend projects in seconds."
+        keywords="backend generator, express, nestjs, django, spring boot, laravel, mern stack"
+      />
 
       {/* Cinematic Intro Overlay - DIRECT CONDITIONAL RENDERING */}
       {!introComplete && (
@@ -229,10 +235,10 @@ export default function LandingPage() {
       </AnimatePresence>
 
       {/* Main Content */}
-      <Container maxWidth="lg" sx={{ pt: 15, pb: 10 }}>
+      <Container component="main" maxWidth="lg" sx={{ pt: 15, pb: 10 }}>
 
         {/* Hero Section */}
-        <Box sx={{ textAlign: 'center', mb: 20 }}>
+        <Box component="section" sx={{ textAlign: 'center', mb: 20 }}>
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -268,7 +274,7 @@ export default function LandingPage() {
         </Box>
 
         {/* Features */}
-        <Box id="features" sx={{ mb: 20 }}>
+        <Box component="section" id="features" sx={{ mb: 20 }}>
           <Grid container spacing={4}>
             {[
               { icon: <SpeedIcon fontSize="large" sx={{ color: '#00f260' }} />, title: "Lightning Fast", desc: "Generate complete backend structures in under 60 seconds." },
@@ -302,7 +308,7 @@ export default function LandingPage() {
         </Box>
 
         {/* Generators Section */}
-        <Box sx={{ textAlign: 'center', mb: 20 }}>
+        <Box component="section" sx={{ textAlign: 'center', mb: 20 }}>
           <motion.div
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
@@ -335,7 +341,7 @@ export default function LandingPage() {
         </Box>
 
         {/* Built With Section (Subtle) */}
-        <Box sx={{ textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.1)', pt: 10, pb: 5 }}>
+        <Box component="section" sx={{ textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.1)', pt: 10, pb: 5 }}>
           <Typography variant="h6" sx={{ color: 'rgba(255,255,255,0.4)', mb: 4 }}>
             Built with Modern Tech
           </Typography>
@@ -355,7 +361,7 @@ export default function LandingPage() {
       </Container>
 
       {/* Footer */}
-      <Box sx={{ py: 4, textAlign: 'center', background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(10px)' }}>
+      <Box component="footer" sx={{ py: 4, textAlign: 'center', background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(10px)' }}>
         <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.3)' }}>
           &copy; {new Date().getFullYear()} RKGN. Architect Generator.
         </Typography>

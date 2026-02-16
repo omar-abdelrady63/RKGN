@@ -39,6 +39,7 @@ import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 import { getProject, getProjectPreview, aiEditCode } from '../services/api';
 import Swal from 'sweetalert2';
+import SEO from '../components/SEO';
 
 const getLanguageFromFilename = (filename) => {
     if (!filename) return 'plaintext';
@@ -358,6 +359,7 @@ export default function ProjectViewer() {
 
     return (
         <Box sx={{ height: 'calc(100vh - 80px)', display: 'flex', flexDirection: 'column', p: 2 }}>
+            <SEO title={project?.projectName || 'Project'} description="View and edit your project code." />
             <Paper sx={{ p: 2, mb: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                     <IconButton onClick={() => navigate('/dashboard')}>

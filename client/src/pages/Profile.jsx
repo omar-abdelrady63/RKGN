@@ -3,6 +3,7 @@ import { Box, Typography, Paper, Grid, Avatar, Button, Alert, CircularProgress }
 import { CloudUpload as CloudUploadIcon } from '@mui/icons-material';
 import AuthContext from '../context/AuthContext';
 import { uploadAvatar } from '../services/api';
+import SEO from '../components/SEO';
 
 export default function Profile() {
     const { user, loadUser } = useContext(AuthContext);
@@ -42,6 +43,7 @@ export default function Profile() {
 
     return (
         <Box maxWidth="md" sx={{ mx: 'auto', mt: 4 }}>
+            <SEO title="Profile" description="Manage your profile settings." />
             <Paper elevation={3} sx={{ p: 4, borderRadius: 2 }}>
                 <Typography variant="h4" gutterBottom>
                     Profile Settings
