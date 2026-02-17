@@ -20,7 +20,7 @@ RKGN is a powerful AI-enhanced code generation platform that accelerates softwar
 - 🔐 **Secure Authentication** - Google and GitHub OAuth integration with JWT-based sessions
 - 📦 **One-Click Download** - Get your complete project as a ready-to-run ZIP file
 
----
+--- 
 
 ## 🖼️ Fast Describtion
 
