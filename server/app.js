@@ -26,7 +26,6 @@ app.use(require('passport').initialize());
 
 app.get('/', (req, res) => res.send('RKGN API Running'));
 
-// Health check endpoint for Docker
 app.get('/api/health', (req, res) => {
     res.status(200).json({ status: 'healthy', timestamp: new Date().toISOString() });
 });
