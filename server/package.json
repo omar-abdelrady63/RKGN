@@ -23,6 +23,7 @@
     "jszip": "^3.10.1",
     "mongoose": "^9.2.0",
     "multer": "^2.0.2",
+    "nodemailer": "^8.0.1",
     "passport": "^0.7.0",
     "passport-github2": "^0.1.12",
     "passport-google-oauth20": "^2.0.0"

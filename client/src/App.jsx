@@ -7,11 +7,14 @@ import Dashboard from './pages/Dashboard';
 import CreateProject from './pages/CreateProject';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
+import VerifyEmail from './pages/VerifyEmail';
 import AuthSuccess from './pages/AuthSuccess';
 import Profile from './pages/Profile';
 import EditProject from './pages/EditProject';
 import ProjectViewer from './pages/ProjectViewer';
 import Settings from './pages/Settings';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 
 import AnalyticsTracker from './components/AnalyticsTracker';
 
@@ -27,7 +30,10 @@ function App() {
           <Route element={<MainLayout />}>
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/auth/success" element={<AuthSuccess />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password/:resetToken" element={<ResetPassword />} />
 
             <Route element={<PrivateRoute />}>
               <Route path="/dashboard" element={<Dashboard />} />

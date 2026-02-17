@@ -1,7 +1,8 @@
 import { useState, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import AuthContext from '../context/AuthContext';
-import { Box, TextField, Typography, Alert, Paper, Divider, Button } from '@mui/material';
+import { Box, TextField, Typography, Alert, Paper, Divider, Button, InputAdornment, IconButton } from '@mui/material';
+import { Visibility, VisibilityOff } from '@mui/icons-material';
 import GoogleIcon from '@mui/icons-material/Google';
 import GitHubIcon from '@mui/icons-material/GitHub';
 import CustomButton from '../components/common/CustomButton';
@@ -10,6 +11,7 @@ import SEO from '../components/SEO';
 
 export default function Login() {
     const [formData, setFormData] = useState({ email: '', password: '' });
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const { login } = useContext(AuthContext);
@@ -24,6 +26,9 @@ export default function Login() {
             navigate('/dashboard');
         } catch (err) {
             setError(err || 'Failed to login');
+            if (err && err.toLowerCase().includes('verify')) {
+                navigate('/verify-email', { state: { email: formData.email } });
+            }
         } finally {
             setLoading(false);
         }
@@ -55,7 +60,18 @@ export default function Login() {
                     Sign in to continue to RKGN
                 </Typography>
 
-                {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+                {error && (
+                    <Alert severity="error" sx={{ mb: 2 }}>
+                        {error}
+                        {error.toLowerCase().includes('verify') && (
+                            <Box sx={{ mt: 1 }}>
+                                <Link to={`/verify-email?email=${encodeURIComponent(formData.email)}`} style={{ color: 'inherit', fontWeight: 600 }}>
+                                    Go to Verification
+                                </Link>
+                            </Box>
+                        )}
+                    </Alert>
+                )}
 
                 <Box component="form" onSubmit={handleSubmit}>
                     <TextField
@@ -68,16 +84,38 @@ export default function Login() {
                         required
                         autoFocus
                     />
+
+
+
                     <TextField
                         fullWidth
                         label="Password"
-                        type="password"
+                        type={showPassword ? 'text' : 'password'}
                         value={formData.password}
                         onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                         margin="normal"
                         required
-                        sx={{ mb: 3 }}
+                        InputProps={{
+                            endAdornment: (
+                                <InputAdornment position="end">
+                                    <IconButton
+                                        aria-label="toggle password visibility"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        edge="end"
+                                    >
+                                        {showPassword ? <VisibilityOff /> : <Visibility />}
+                                    </IconButton>
+                                </InputAdornment>
+                            ),
+                        }}
+                        sx={{ mb: 1 }}
                     />
+
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+                        <Link to="/forgot-password" style={{ color: 'inherit', fontSize: '0.875rem', fontWeight: 500, textDecoration: 'none' }}>
+                            Forgot Password?
+                        </Link>
+                    </Box>
 
                     <CustomButton
                         fullWidth

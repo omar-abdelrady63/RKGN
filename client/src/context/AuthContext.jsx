@@ -70,18 +70,60 @@ export const AuthProvider = ({ children }) => {
     const register = async (username, email, password) => {
         try {
             const res = await api.post('/auth/register', { username, email, password });
-            localStorage.setItem('token', res.data.token);
-            dispatch({
-                type: 'REGISTER_SUCCESS',
-                payload: res.data
-            });
-            loadUser();
+            // No token returned yet, just success message
+            return res.data;
         } catch (err) {
             dispatch({
                 type: 'REGISTER_FAIL',
                 payload: err.response?.data?.msg || 'Registration failed'
             });
             throw err.response?.data?.msg || 'Registration failed';
+        }
+    };
+
+    const verify = async (email, code) => {
+        try {
+            const res = await api.post('/auth/verify', { email, code });
+            localStorage.setItem('token', res.data.token);
+            dispatch({
+                type: 'LOGIN_SUCCESS',
+                payload: res.data
+            });
+            loadUser();
+            return res.data;
+        } catch (err) {
+            dispatch({
+                type: 'LOGIN_FAIL',
+                payload: err.response?.data?.msg || 'Verification failed'
+            });
+            throw err.response?.data?.msg || 'Verification failed';
+        }
+    };
+
+    const resendVerification = async (email) => {
+        try {
+            const res = await api.post('/auth/resend-verification', { email });
+            return res.data;
+        } catch (err) {
+            throw err.response?.data?.msg || 'Failed to resend code';
+        }
+    };
+
+    const forgotPassword = async (email) => {
+        try {
+            const res = await api.post('/auth/forgot-password', { email });
+            return res.data;
+        } catch (err) {
+            throw err.response?.data?.msg || 'Failed to send reset email';
+        }
+    };
+
+    const resetPassword = async (token, password) => {
+        try {
+            const res = await api.put(`/auth/reset-password/${token}`, { password });
+            return res.data;
+        } catch (err) {
+            throw err.response?.data?.msg || 'Failed to reset password';
         }
     };
 
@@ -114,6 +156,10 @@ export const AuthProvider = ({ children }) => {
                 user: state.user,
                 register,
                 login,
+                verify,
+                resendVerification,
+                forgotPassword,
+                resetPassword,
                 logout
             }}
         >

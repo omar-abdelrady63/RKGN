@@ -22,7 +22,19 @@ const UserSchema = new mongoose.Schema({
     },
     avatar: {
         type: String
-    }
+    },
+    verificationCode: {
+        type: String
+    },
+    verificationCodeExpires: {
+        type: Date
+    },
+    isVerified: {
+        type: Boolean,
+        default: false
+    },
+    resetPasswordToken: String,
+    resetPasswordExpire: Date
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', UserSchema);
