@@ -25,6 +25,12 @@ require('./config/passport');
 app.use(require('passport').initialize());
 
 app.get('/', (req, res) => res.send('RKGN API Running'));
+
+// Health check endpoint for Docker
+app.get('/api/health', (req, res) => {
+    res.status(200).json({ status: 'healthy', timestamp: new Date().toISOString() });
+});
+
 app.use('/api/projects', require('./routes/projects'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/user', require('./routes/user'));
