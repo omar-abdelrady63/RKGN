@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Typography, Grid, Box, Skeleton, IconButton, Menu, MenuItem, Alert } from '@mui/material';
-import { MoreVert as MoreVertIcon, Add as AddIcon, Folder as FolderIcon, Download as DownloadIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
+import { MoreVert as MoreVertIcon, Add as AddIcon, Folder as FolderIcon, Download as DownloadIcon, Edit as EditIcon, Delete as DeleteIcon, StarBorder as StarIcon } from '@mui/icons-material';
 import { getProjects, deleteProject, downloadProject } from '../services/api';
 import { Link } from 'react-router-dom';
 import CardWrapper from '../components/common/CardWrapper';
@@ -102,13 +102,33 @@ export default function Dashboard() {
             <SEO title="Dashboard" description="Manage your backend projects." />
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
                 <Typography variant="h4" fontWeight="700">My Projects</Typography>
-                <CustomButton
-                    component={Link}
-                    to="/create"
-                    startIcon={<AddIcon />}
-                >
-                    New Project
-                </CustomButton>
+                <Box sx={{ display: 'flex', gap: 2 }}>
+                    <CustomButton
+                        component="a"
+                        href="https://github.com/omar-abdelrady63/RKGN"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        variant="outlined"
+                        startIcon={<StarIcon />}
+                        sx={{
+                            borderColor: 'primary.main',
+                            color: 'primary.main',
+                            '&:hover': {
+                                borderColor: 'primary.dark',
+                                backgroundColor: 'rgba(25, 118, 210, 0.08)'
+                            }
+                        }}
+                    >
+                        Star on GitHub
+                    </CustomButton>
+                    <CustomButton
+                        component={Link}
+                        to="/create"
+                        startIcon={<AddIcon />}
+                    >
+                        New Project
+                    </CustomButton>
+                </Box>
             </Box>
 
             {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}

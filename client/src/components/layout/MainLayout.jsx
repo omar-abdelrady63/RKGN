@@ -127,7 +127,7 @@ export default function MainLayout() {
                             </Typography>
                             <Typography variant="body2" color="text.secondary" align="center">
                                 {'Created by '}
-                                <a href="https://github.com/omar-abdelrady63" target="_blank" rel="noopener noreferrer" style={{
+                                <a href="https://new-portfolio-seven-blue.vercel.app/" target="_blank" rel="noopener noreferrer" style={{
                                     color: theme.palette.text.primary,
                                     textDecoration: 'none',
                                 }}>
