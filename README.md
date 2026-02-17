@@ -22,7 +22,7 @@ RKGN is a powerful AI-enhanced code generation platform that accelerates softwar
 
 ---
 
-## 🖼️ Screenshots
+## 🖼️ Fast Describtion
 
 ### Landing Page
 *Modern glassmorphism design with dark theme*
