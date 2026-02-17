@@ -51,10 +51,8 @@ export default function Signup() {
                 sx={{
                     maxWidth: 400,
                     width: '100%',
-                    p: 2,
-                    maxWidth: 400,
-                    width: '100%',
-                    p: 2,
+                    p: { xs: 2, sm: 3 },
+                    mx: { xs: 2, sm: 'auto' }
                 }}
             >
                 <Typography variant="h4" align="center" gutterBottom fontWeight="700">

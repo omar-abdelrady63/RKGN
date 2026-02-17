@@ -146,18 +146,18 @@ export default function LandingPage() {
             </motion.div>
 
             <motion.div variants={itemVariants}>
-              <GradientText variant="h1" align="center" sx={{ fontSize: { xs: '4rem', md: '8rem' }, mb: 2 }}>
+              <GradientText variant="h1" align="center" sx={{ fontSize: { xs: '3rem', sm: '4rem', md: '6rem', lg: '8rem' }, mb: 2 }}>
                 RKGN
               </GradientText>
             </motion.div>
 
             <motion.div variants={itemVariants}>
-              <Typography variant="h4" align="center" sx={{ color: 'rgba(255,255,255,0.9)', maxWidth: 800, fontWeight: 300 }}>
+              <Typography variant="h4" align="center" sx={{ color: 'rgba(255,255,255,0.9)', maxWidth: 800, fontWeight: 300, fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }, px: 2 }}>
                 Architect Your Next Big Idea
               </Typography>
             </motion.div>
             <motion.div variants={itemVariants}>
-              <Typography variant="h6" align="center" sx={{ color: 'rgba(255,255,255,0.5)', maxWidth: 600, mt: 2, fontWeight: 300 }}>
+              <Typography variant="h6" align="center" sx={{ color: 'rgba(255,255,255,0.5)', maxWidth: 600, mt: 2, fontWeight: 300, fontSize: { xs: '1rem', sm: '1.25rem' }, px: 2 }}>
                 Generate production-ready backend projects in seconds.
               </Typography>
             </motion.div>
@@ -170,9 +170,9 @@ export default function LandingPage() {
                   color: '#fff',
                   borderColor: 'rgba(255,255,255,0.5)',
                   borderWidth: 2,
-                  px: 6,
+                  px: { xs: 4, sm: 6 },
                   py: 1.5,
-                  fontSize: '1.1rem',
+                  fontSize: { xs: '1rem', sm: '1.1rem' },
                   borderRadius: '30px',
                   '&:hover': {
                     borderColor: '#fff',
@@ -235,7 +235,7 @@ export default function LandingPage() {
       </AnimatePresence>
 
       {/* Main Content */}
-      <Container component="main" maxWidth="lg" sx={{ pt: 15, pb: 10 }}>
+      <Container component="main" maxWidth="lg" sx={{ pt: { xs: 8, sm: 12, md: 15 }, pb: { xs: 6, md: 10 }, px: { xs: 2, sm: 3 } }}>
 
         {/* Hero Section */}
         <Box component="section" sx={{ textAlign: 'center', mb: 20 }}>
@@ -245,10 +245,10 @@ export default function LandingPage() {
             transition={{ duration: 0.8 }}
             viewport={{ once: true }}
           >
-            <Typography variant="h2" gutterBottom fontWeight="700" sx={{ mb: 3 }}>
+            <Typography variant="h2" gutterBottom fontWeight="700" sx={{ mb: 3, fontSize: { xs: '2rem', sm: '2.5rem', md: '3.75rem' } }}>
               The Ultimate <span style={{ color: '#0575E6' }}>Backend Architect</span>
             </Typography>
-            <Typography variant="h5" sx={{ color: 'rgba(255,255,255,0.6)', maxWidth: '800px', mx: 'auto', mb: 6, lineHeight: 1.6 }}>
+            <Typography variant="h5" sx={{ color: 'rgba(255,255,255,0.6)', maxWidth: '800px', mx: 'auto', mb: 6, lineHeight: 1.6, fontSize: { xs: '1.125rem', sm: '1.25rem', md: '1.5rem' }, px: { xs: 2, sm: 0 } }}>
               Stop wasting days on boilerplate. Generate clean, production-ready structures for your favorite backend frameworks instantly.
             </Typography>
             <Box>
@@ -256,10 +256,9 @@ export default function LandingPage() {
                 variant="contained"
                 size="large"
                 sx={{
-                  mr: 2,
-                  px: 6,
+                  px: { xs: 4, sm: 6 },
                   py: 1.5,
-                  fontSize: '1.1rem',
+                  fontSize: { xs: '1rem', sm: '1.1rem' },
                   background: 'linear-gradient(90deg, #00f260 0%, #0575E6 100%)',
                   borderRadius: '50px',
                   boxShadow: '0 0 20px rgba(5, 117, 230, 0.5)'
@@ -322,15 +321,15 @@ export default function LandingPage() {
               Generates Everything You Need
             </Typography>
 
-            <Stack direction="row" flexWrap="wrap" justifyContent="center" gap={2} sx={{ maxWidth: '900px', mx: 'auto' }}>
+            <Stack direction="row" flexWrap="wrap" justifyContent="center" gap={2} sx={{ maxWidth: '900px', mx: 'auto', px: { xs: 2, sm: 0 } }}>
               {['Express', 'Nest.js', 'Django', 'Spring Boot', 'Laravel', 'ASP.NET'].map((tech) => (
                 <TechChip
                   key={tech}
                   label={tech}
                   sx={{
-                    fontSize: '1.2rem',
-                    py: 3,
-                    px: 2,
+                    fontSize: { xs: '1rem', sm: '1.2rem' },
+                    py: { xs: 2, sm: 3 },
+                    px: { xs: 1.5, sm: 2 },
                     borderRadius: '16px',
                     borderColor: 'rgba(5, 117, 230, 0.3)'
                   }}

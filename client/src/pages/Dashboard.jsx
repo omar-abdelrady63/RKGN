@@ -100,9 +100,9 @@ export default function Dashboard() {
     return (
         <Box>
             <SEO title="Dashboard" description="Manage your backend projects." />
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
-                <Typography variant="h4" fontWeight="700">My Projects</Typography>
-                <Box sx={{ display: 'flex', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 2, mb: 4 }}>
+                <Typography variant="h4" fontWeight="700" sx={{ mb: { xs: 1, sm: 0 } }}>My Projects</Typography>
+                <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
                     <CustomButton
                         component="a"
                         href="https://github.com/omar-abdelrady63/RKGN"
@@ -194,7 +194,7 @@ export default function Dashboard() {
                                     window.location.href = `/project/${project._id}`;
                                 }}
                                 footer={
-                                    <Box sx={{ display: 'flex', gap: 1, width: '100%' }}>
+                                    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1, width: '100%' }}>
                                         <CustomButton
                                             fullWidth
                                             variant="outlined"

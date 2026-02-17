@@ -20,7 +20,10 @@ import {
     Snackbar,
     Tooltip,
     TextField,
-    InputAdornment
+    InputAdornment,
+    useMediaQuery,
+    Drawer,
+    useTheme
 } from '@mui/material';
 import {
     Folder as FolderIcon,
@@ -174,8 +177,11 @@ export default function ProjectViewer() {
     const [snackbarOpen, setSnackbarOpen] = useState(false);
     const [aiInstruction, setAiInstruction] = useState('');
     const [isAiProcessing, setIsAiProcessing] = useState(false);
+    const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
     const editorRef = useRef(null);
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
     useEffect(() => {
         const storedAutoSave = localStorage.getItem('editorAutoSave');
@@ -360,25 +366,30 @@ export default function ProjectViewer() {
     return (
         <Box sx={{ height: 'calc(100vh - 80px)', display: 'flex', flexDirection: 'column', p: 2 }}>
             <SEO title={project?.projectName || 'Project'} description="View and edit your project code." />
-            <Paper sx={{ p: 2, mb: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Paper sx={{ p: 2, mb: 2, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                     <IconButton onClick={() => navigate('/dashboard')}>
                         <ArrowBackIcon />
                     </IconButton>
+                    {isMobile && (
+                        <IconButton onClick={() => setMobileDrawerOpen(!mobileDrawerOpen)} color="primary">
+                            <FolderIcon />
+                        </IconButton>
+                    )}
                     <Box>
-                        <Typography variant="h6" fontWeight="bold">
+                        <Typography variant="h6" fontWeight="bold" sx={{ fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                             {project?.projectName}
                         </Typography>
-                        <Breadcrumbs aria-label="breadcrumb" sx={{ fontSize: '0.8rem' }}>
+                        <Breadcrumbs aria-label="breadcrumb" sx={{ fontSize: { xs: '0.7rem', sm: '0.8rem' } }}>
                             <Link underline="hover" color="inherit" onClick={() => navigate('/dashboard')} sx={{ cursor: 'pointer' }}>
                                 Projects
                             </Link>
-                            <Typography color="text.primary">{project?.projectSlug}</Typography>
+                            <Typography color="text.primary" sx={{ fontSize: { xs: '0.7rem', sm: '0.8rem' } }}>{project?.projectSlug}</Typography>
                         </Breadcrumbs>
                     </Box>
                 </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <Typography variant="caption" color="text.secondary">
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, justifyContent: { xs: 'space-between', sm: 'flex-end' } }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' } }}>
                         {autoSave ? 'Auto-save: ON' : 'Auto-save: OFF'}
                     </Typography>
 
@@ -386,14 +397,52 @@ export default function ProjectViewer() {
                         startIcon={<DownloadIcon />}
                         variant="contained"
                         onClick={handleDownloadProject}
+                        size={isMobile ? 'small' : 'medium'}
+                        sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
                     >
-                        Download Project (ZIP)
+                        {isMobile ? 'Download' : 'Download Project (ZIP)'}
                     </Button>
                 </Box>
             </Paper>
 
+            {/* Mobile File Tree Drawer */}
+            {isMobile && (
+                <Drawer
+                    anchor="left"
+                    open={mobileDrawerOpen}
+                    onClose={() => setMobileDrawerOpen(false)}
+                    ModalProps={{
+                        keepMounted: true,
+                    }}
+                    sx={{
+                        display: { xs: 'block', md: 'none' },
+                        '& .MuiDrawer-paper': { boxSizing: 'border-box', width: 280 },
+                    }}
+                >
+                    <Box sx={{ p: 2 }}>
+                        <Typography variant="subtitle2" sx={{ px: 1, py: 1, fontWeight: 'bold', color: 'text.secondary' }}>
+                            Project Structure
+                        </Typography>
+                        <Divider />
+                        <List component="nav" dense>
+                            {Object.values(fileTree).map((item) => (
+                                <FileTreeItem
+                                    key={item.name}
+                                    item={item}
+                                    onSelect={(file) => {
+                                        handleFileSelect(file);
+                                        setMobileDrawerOpen(false);
+                                    }}
+                                    selectedPath={selectedFile?.path}
+                                />
+                            ))}
+                        </List>
+                    </Box>
+                </Drawer>
+            )}
+
             <Grid container spacing={2} sx={{ flexGrow: 1, overflow: 'hidden' }}>
-                <Grid size={{ xs: 12, md: 3 }} sx={{ height: '100%' }}>
+                <Grid size={{ xs: 12, md: 3 }} sx={{ height: '100%', display: { xs: 'none', md: 'block' } }}>
                     <Paper sx={{ height: '100%', overflowY: 'auto', p: 1 }}>
                         <Typography variant="subtitle2" sx={{ px: 2, py: 1, fontWeight: 'bold', color: 'text.secondary' }}>
                             Project Structure
