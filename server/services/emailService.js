@@ -1,16 +1,17 @@
 const nodemailer = require('nodemailer');
+const logger = require('../utils/logger');
 
 const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
-        user: process.env.Email_Address,
-        pass: process.env.Email_App_Passwords
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
     }
 });
 
 const sendVerificationEmail = async (to, code) => {
     const mailOptions = {
-        from: process.env.Email_Address,
+        from: process.env.EMAIL_USER,
         to: to,
         subject: 'Verify your email address',
         html: `
@@ -26,19 +27,14 @@ const sendVerificationEmail = async (to, code) => {
         `
     };
 
-    try {
-        await transporter.sendMail(mailOptions);
-        console.log(`Verification email sent to ${to}`);
-        return true;
-    } catch (error) {
-        console.error('Error sending email:', error);
-        return false;
-    }
+    await transporter.sendMail(mailOptions);
+    logger.debug('Verification email sent');
+    return true;
 };
 
 const sendPasswordResetEmail = async (to, resetUrl) => {
     const mailOptions = {
-        from: process.env.Email_Address,
+        from: process.env.EMAIL_USER,
         to: to,
         subject: 'Password Reset Request',
         html: `
@@ -54,14 +50,9 @@ const sendPasswordResetEmail = async (to, resetUrl) => {
         `
     };
 
-    try {
-        await transporter.sendMail(mailOptions);
-        console.log(`Password reset email sent to ${to}`);
-        return true;
-    } catch (error) {
-        console.error('Error sending email:', error);
-        return false;
-    }
+    await transporter.sendMail(mailOptions);
+    logger.debug('Password reset email sent');
+    return true;
 };
 
 module.exports = { sendVerificationEmail, sendPasswordResetEmail };

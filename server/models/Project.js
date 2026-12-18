@@ -6,7 +6,8 @@ const ProjectSchema = new mongoose.Schema({
     description: String,
     owner: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'User'
+        ref: 'User',
+        required: true
     },
     language: { type: String, default: 'javascript', enum: ['javascript', 'python', 'java', 'typescript', 'php', 'csharp'] },
     framework: { type: String, default: 'express', enum: ['express', 'django', 'spring_boot', 'nest', 'laravel', 'aspnet'] },
@@ -30,11 +31,18 @@ const ProjectSchema = new mongoose.Schema({
         name: String,
         config: Object
     }],
-    generatedFiles: [{
-        path: String,
-        content: String
+    // Blueprint snapshots, capped in the routes. Generated files are not stored;
+    // they can always be regenerated from a snapshot.
+    versions: [{
+        label: { type: String, default: 'Snapshot' },
+        note: { type: String, default: '' },
+        config: { type: Object, required: true },
+        createdAt: { type: Date, default: Date.now }
     }],
     downloads: { type: Number, default: 0 }
 }, { timestamps: true });
+
+// Matches the dashboard query: newest projects for one owner.
+ProjectSchema.index({ owner: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Project', ProjectSchema);

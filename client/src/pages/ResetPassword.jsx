@@ -1,122 +1,111 @@
 import { useState, useContext } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthContext from '../context/AuthContext';
-import { Box, TextField, Typography, Alert, InputAdornment, IconButton } from '@mui/material';
-import { Visibility, VisibilityOff } from '@mui/icons-material';
+import { Box, TextField, Typography, Alert, InputAdornment, IconButton, Stack, useTheme } from '@mui/material';
+import { Eye, EyeOff } from 'lucide-react';
 import CustomButton from '../components/common/CustomButton';
-import CardWrapper from '../components/common/CardWrapper';
+import AuthShell from '../components/layout/AuthShell';
 import SEO from '../components/SEO';
 
 export default function ResetPassword() {
-    const [password, setPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
-    const [showPassword, setShowPassword] = useState(false);
-    const [message, setMessage] = useState('');
-    const [error, setError] = useState('');
-    const [loading, setLoading] = useState(false);
-    const { resetPassword } = useContext(AuthContext);
-    const { resetToken } = useParams();
-    const navigate = useNavigate();
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { resetPassword } = useContext(AuthContext);
+  const { resetToken } = useParams();
+  const navigate = useNavigate();
+  const theme = useTheme();
+  const t = theme.palette.rkgn;
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setError('');
-        setMessage('');
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setMessage('');
 
-        if (password !== confirmPassword) {
-            return setError('Passwords do not match');
-        }
+    if (password !== confirmPassword) {
+      return setError('Passwords do not match.');
+    }
 
-        setLoading(true);
-        try {
-            const res = await resetPassword(resetToken, password);
-            setMessage(res.data || 'Password updated successfully');
-            setTimeout(() => {
-                navigate('/login');
-            }, 3000);
-        } catch (err) {
-            setError(err || 'Failed to reset password');
-        } finally {
-            setLoading(false);
-        }
-    };
+    setLoading(true);
+    try {
+      const res = await resetPassword(resetToken, password);
+      setMessage(res.data || 'Password updated. Redirecting to sign in.');
+      setTimeout(() => {
+        navigate('/login');
+      }, 3000);
+    } catch (err) {
+      setError(err || 'Failed to reset password');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    return (
-        <Box sx={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            minHeight: 'calc(100vh - 64px)',
-            py: 4
-        }}>
-            <SEO title="Reset Password" description="Set a new password." />
-            <CardWrapper
-                sx={{
-                    maxWidth: 400,
-                    width: '100%',
-                    p: 2,
-                }}
-            >
-                <Typography variant="h4" align="center" gutterBottom fontWeight="700">
-                    Reset Password
-                </Typography>
-                <Typography variant="body2" color="text.secondary" align="center" sx={{ mb: 3 }}>
-                    Enter your new password
-                </Typography>
+  return (
+    <>
+      <SEO title="Set new password" description="Set a new password for your RKGN account." />
+      <AuthShell
+        title="Set a new password"
+        subtitle="Choose a strong password to regain access to your workspace."
+      >
+        {error && <Alert severity="error" sx={{ mb: 2.5 }}>{error}</Alert>}
+        {message && <Alert severity="success" sx={{ mb: 2.5 }}>{message}</Alert>}
 
-                {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-                {message && <Alert severity="success" sx={{ mb: 2 }}>{message}</Alert>}
-
-                <Box component="form" onSubmit={handleSubmit}>
-                    <TextField
-                        fullWidth
-                        label="New Password"
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        margin="normal"
-                        required
-                        InputProps={{
-                            endAdornment: (
-                                <InputAdornment position="end">
-                                    <IconButton
-                                        aria-label="toggle password visibility"
-                                        onClick={() => setShowPassword(!showPassword)}
-                                        edge="end"
-                                    >
-                                        {showPassword ? <VisibilityOff /> : <Visibility />}
-                                    </IconButton>
-                                </InputAdornment>
-                            ),
-                        }}
-                    />
-                    <TextField
-                        fullWidth
-                        label="Confirm New Password"
-                        type={showPassword ? 'text' : 'password'}
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        margin="normal"
-                        required
-                        sx={{ mb: 3 }}
-                    />
-
-                    <CustomButton
-                        fullWidth
-                        type="submit"
-                        loading={loading}
-                        sx={{ mb: 2 }}
+        <Box component="form" onSubmit={handleSubmit}>
+          <Stack spacing={2}>
+            <TextField
+              fullWidth
+              label="New password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoFocus
+              InputProps={{
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword(!showPassword)}
+                      edge="end"
+                      size="small"
                     >
-                        Reset Password
-                    </CustomButton>
+                      {showPassword ? <EyeOff size={16} strokeWidth={1.6} /> : <Eye size={16} strokeWidth={1.6} />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              }}
+            />
+            <TextField
+              fullWidth
+              label="Confirm new password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
 
-                    <Typography variant="body2" align="center">
-                        <Link to="/login" style={{ color: 'inherit', fontWeight: 600 }}>
-                            Back into Login
-                        </Link>
-                    </Typography>
-                </Box>
-            </CardWrapper>
+            <CustomButton fullWidth size="large" type="submit" loading={loading}>
+              Update password
+            </CustomButton>
+
+            <Typography variant="body2" align="center" sx={{ color: t.textSecondary }}>
+              <Box
+                component={Link}
+                to="/login"
+                sx={{ color: t.textPrimary, fontWeight: 500, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
+              >
+                Return to sign in
+              </Box>
+            </Typography>
+          </Stack>
         </Box>
-    );
+      </AuthShell>
+    </>
+  );
 }

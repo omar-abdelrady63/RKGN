@@ -2,6 +2,7 @@ const passport = require('passport');
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const GitHubStrategy = require('passport-github2').Strategy;
 const User = require('../models/User');
+const logger = require('../utils/logger');
 
 passport.use(new GitHubStrategy({
     clientID: process.env.GITHUB_CLIENT_ID,
@@ -12,11 +13,7 @@ passport.use(new GitHubStrategy({
 },
     async (accessToken, refreshToken, profile, done) => {
         try {
-            console.log('GitHub Profile:', {
-                id: profile.id,
-                username: profile.username,
-                emails: profile.emails
-            });
+            logger.debug({ githubId: profile.id }, 'Processing GitHub profile');
 
             let user = await User.findOne({ githubId: profile.id });
 
@@ -29,16 +26,16 @@ passport.use(new GitHubStrategy({
                 email = profile.emails[0].value;
             }
 
-            console.log('GitHub Email found:', email);
+            logger.debug({ hasEmail: Boolean(email) }, 'GitHub profile email resolved');
 
             if (!email) {
-                console.error('GitHub Auth Failed: No email found in profile');
+                logger.warn({ githubId: profile.id }, 'GitHub auth failed: no email in profile');
             }
 
             if (email) {
                 user = await User.findOne({ email });
                 if (user) {
-                    console.log('User found by email, linking GitHub account');
+                    logger.debug('Linking GitHub account to existing user');
                     user.githubId = profile.id;
                     if (!user.avatar && profile.photos && profile.photos.length > 0) {
                         user.avatar = profile.photos[0].value;
@@ -48,7 +45,7 @@ passport.use(new GitHubStrategy({
                 }
             }
 
-            console.log('Creating new user from GitHub profile');
+            logger.debug('Creating user from GitHub profile');
             user = new User({
                 username: profile.displayName || profile.username,
                 email: email,
@@ -59,7 +56,7 @@ passport.use(new GitHubStrategy({
             await user.save();
             done(null, user);
         } catch (err) {
-            console.error('GitHub Auth Error:', err);
+            logger.error({ err }, 'GitHub auth failed');
             done(err, null);
         }
     }
@@ -94,6 +91,7 @@ passport.use(new GoogleStrategy({
             await user.save();
             done(null, user);
         } catch (err) {
+            logger.error({ err }, 'Google auth failed');
             done(err, null);
         }
     }

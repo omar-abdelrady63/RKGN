@@ -1,159 +1,172 @@
 import { useState, useContext } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import AuthContext from '../context/AuthContext';
-import { Box, TextField, Typography, Alert, Paper, Divider, Button, InputAdornment, IconButton } from '@mui/material';
-import { Visibility, VisibilityOff } from '@mui/icons-material';
-import GoogleIcon from '@mui/icons-material/Google';
-import GitHubIcon from '@mui/icons-material/GitHub';
+import {
+  Box,
+  TextField,
+  Typography,
+  Alert,
+  Divider,
+  Button,
+  InputAdornment,
+  IconButton,
+  Stack,
+  useTheme,
+} from '@mui/material';
+import { Eye, EyeOff } from 'lucide-react';
 import CustomButton from '../components/common/CustomButton';
-import CardWrapper from '../components/common/CardWrapper';
+import AuthShell from '../components/layout/AuthShell';
+import { GoogleMark, GitHubMark } from '../components/common/BrandIcons';
 import SEO from '../components/SEO';
 
 export default function Login() {
-    const [formData, setFormData] = useState({ email: '', password: '' });
-    const [showPassword, setShowPassword] = useState(false);
-    const [error, setError] = useState('');
-    const [loading, setLoading] = useState(false);
-    const { login } = useContext(AuthContext);
-    const navigate = useNavigate();
+  const [formData, setFormData] = useState({ email: '', password: '' });
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { login } = useContext(AuthContext);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const theme = useTheme();
+  const t = theme.palette.rkgn;
+  const oauthError =
+    searchParams.get('error') === 'oauth'
+      ? 'OAuth sign-in failed or was canceled. Try again or sign in with email and password.'
+      : '';
+  const displayError = error || oauthError;
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setError('');
-        setLoading(true);
-        try {
-            await login(formData.email, formData.password);
-            navigate('/dashboard');
-        } catch (err) {
-            setError(err || 'Failed to login');
-            if (err && err.toLowerCase().includes('verify')) {
-                navigate('/verify-email', { state: { email: formData.email } });
-            }
-        } finally {
-            setLoading(false);
-        }
-    };
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      await login(formData.email, formData.password);
+      navigate('/dashboard');
+    } catch (err) {
+      setError(err || 'Failed to sign in');
+      if (err && err.toLowerCase().includes('verify')) {
+        navigate('/verify-email', { state: { email: formData.email } });
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    return (
-        <Box sx={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            minHeight: 'calc(100vh - 64px)',
-            py: 4
-        }}>
-            <SEO title="Login" description="Login to your RKGN account." />
-            <CardWrapper
-                sx={{
-                    maxWidth: 400,
-                    width: '100%',
-                    p: { xs: 2, sm: 3 },
-                    mx: { xs: 2, sm: 'auto' }
+  return (
+    <>
+      <SEO title="Sign in" description="Sign in to your RKGN workspace." />
+      <AuthShell
+        title="Sign in to RKGN"
+        subtitle="Access your saved backend projects and in-browser editor."
+      >
+        {displayError && (
+          <Alert severity="error" sx={{ mb: 2.5 }}>
+            {displayError}
+            {displayError.toLowerCase().includes('verify') && (
+              <Box sx={{ mt: 1 }}>
+                <Link
+                  to={`/verify-email?email=${encodeURIComponent(formData.email)}`}
+                  style={{ color: 'inherit', fontWeight: 500 }}
+                >
+                  Verify your email address
+                </Link>
+              </Box>
+            )}
+          </Alert>
+        )}
+
+        <Box component="form" onSubmit={handleSubmit}>
+          <Stack spacing={2}>
+            <TextField
+              fullWidth
+              label="Email address"
+              type="email"
+              autoComplete="email"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              required
+              autoFocus
+            />
+
+            <Box>
+              <TextField
+                fullWidth
+                label="Password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                required
+                InputProps={{
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showPassword}
+                        onClick={() => setShowPassword(!showPassword)}
+                        edge="end"
+                        size="small"
+                      >
+                        {showPassword ? <EyeOff size={16} strokeWidth={1.6} /> : <Eye size={16} strokeWidth={1.6} />}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
                 }}
+              />
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
+                <Typography
+                  component={Link}
+                  to="/forgot-password"
+                  sx={{
+                    fontSize: '0.8125rem',
+                    color: t.textSecondary,
+                    textDecoration: 'none',
+                    '&:hover': { color: t.textPrimary },
+                  }}
+                >
+                  Forgot password?
+                </Typography>
+              </Box>
+            </Box>
+
+            <CustomButton fullWidth size="large" type="submit" loading={loading}>
+              Sign in
+            </CustomButton>
+          </Stack>
+
+          <Divider sx={{ my: 3, fontSize: '0.75rem', color: t.textMuted }}>or continue with</Divider>
+
+          <Stack direction="row" spacing={1.5} sx={{ mb: 3 }}>
+            <Button
+              fullWidth
+              variant="outlined"
+              startIcon={<GoogleMark />}
+              href="/api/auth/google"
             >
-                <Typography variant="h4" align="center" gutterBottom fontWeight="700">
-                    Welcome Back
-                </Typography>
-                <Typography variant="body2" color="text.secondary" align="center" sx={{ mb: 3 }}>
-                    Sign in to continue to RKGN
-                </Typography>
+              Google
+            </Button>
+            <Button
+              fullWidth
+              variant="outlined"
+              startIcon={<GitHubMark size={16} />}
+              href="/api/auth/github"
+            >
+              GitHub
+            </Button>
+          </Stack>
 
-                {error && (
-                    <Alert severity="error" sx={{ mb: 2 }}>
-                        {error}
-                        {error.toLowerCase().includes('verify') && (
-                            <Box sx={{ mt: 1 }}>
-                                <Link to={`/verify-email?email=${encodeURIComponent(formData.email)}`} style={{ color: 'inherit', fontWeight: 600 }}>
-                                    Go to Verification
-                                </Link>
-                            </Box>
-                        )}
-                    </Alert>
-                )}
-
-                <Box component="form" onSubmit={handleSubmit}>
-                    <TextField
-                        fullWidth
-                        label="Email Address"
-                        type="email"
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        margin="normal"
-                        required
-                        autoFocus
-                    />
-
-
-
-                    <TextField
-                        fullWidth
-                        label="Password"
-                        type={showPassword ? 'text' : 'password'}
-                        value={formData.password}
-                        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                        margin="normal"
-                        required
-                        InputProps={{
-                            endAdornment: (
-                                <InputAdornment position="end">
-                                    <IconButton
-                                        aria-label="toggle password visibility"
-                                        onClick={() => setShowPassword(!showPassword)}
-                                        edge="end"
-                                    >
-                                        {showPassword ? <VisibilityOff /> : <Visibility />}
-                                    </IconButton>
-                                </InputAdornment>
-                            ),
-                        }}
-                        sx={{ mb: 1 }}
-                    />
-
-                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-                        <Link to="/forgot-password" style={{ color: 'inherit', fontSize: '0.875rem', fontWeight: 500, textDecoration: 'none' }}>
-                            Forgot Password?
-                        </Link>
-                    </Box>
-
-                    <CustomButton
-                        fullWidth
-                        type="submit"
-                        loading={loading}
-                        sx={{ mb: 2 }}
-                    >
-                        Sign In
-                    </CustomButton>
-
-                    <Divider sx={{ my: 2 }}>OR</Divider>
-
-                    <Button
-                        fullWidth
-                        variant="outlined"
-                        startIcon={<GoogleIcon />}
-                        href={`/api/auth/google`}
-                        sx={{ mb: 2 }}
-                    >
-                        Sign in with Google
-                    </Button>
-
-                    <Button
-                        fullWidth
-                        variant="outlined"
-                        startIcon={<GitHubIcon />}
-                        href={`/api/auth/github`}
-                        sx={{ mb: 2, borderColor: 'text.primary', color: 'text.primary' }}
-                    >
-                        Sign in with GitHub
-                    </Button>
-
-                    <Typography variant="body2" align="center">
-                        Don't have an account?{' '}
-                        <Link to="/signup" style={{ color: 'inherit', fontWeight: 600 }}>
-                            Sign Up
-                        </Link>
-                    </Typography>
-                </Box>
-            </CardWrapper>
+          <Typography variant="body2" align="center" sx={{ color: t.textSecondary }}>
+            No account yet?{' '}
+            <Box
+              component={Link}
+              to="/signup"
+              sx={{ color: t.textPrimary, fontWeight: 500, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
+            >
+              Create an account
+            </Box>
+          </Typography>
         </Box>
-    );
+      </AuthShell>
+    </>
+  );
 }

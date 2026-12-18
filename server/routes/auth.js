@@ -2,77 +2,94 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const passport = require('passport');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
-const passport = require('passport');
+const validate = require('../middleware/validate');
+const logger = require('../utils/logger');
 const { sendVerificationEmail, sendPasswordResetEmail } = require('../services/emailService');
-const crypto = require('crypto');
+const { signToken, setSessionCookie, clearSessionCookie, generateVerificationCode, hashVerificationCode, safeCompare } = require('../utils/tokens');
+const {
+    registerSchema,
+    loginSchema,
+    verifyEmailSchema,
+    emailOnlySchema,
+    resetPasswordSchema,
+    oauthExchangeSchema
+} = require('../validation/schemas');
+
+const VERIFICATION_TTL_MS = 10 * 60 * 1000;
+const RESET_TTL_MS = 10 * 60 * 1000;
+
+const handleOAuthCallback = async (req, res) => {
+    try {
+        // Short-lived, purpose-scoped token. It is placed in the URL fragment so
+        // it is never sent to servers in request lines or referrer headers.
+        const token = await signToken(req.user.id, { expiresIn: '2m', purpose: 'oauth' });
+        res.redirect(`${process.env.CLIENT_URL}/auth/success#token=${encodeURIComponent(token)}`);
+    } catch (err) {
+        logger.error({ err }, 'OAuth token signing failed');
+        res.redirect(`${process.env.CLIENT_URL}/login?error=oauth`);
+    }
+};
 
 router.get('/google', passport.authenticate('google', { scope: ['profile', 'email'], session: false }));
 
 router.get(
     '/callback/google',
-    passport.authenticate('google', { failureRedirect: '/login', session: false }),
-    (req, res) => {
-        const payload = {
-            user: {
-                id: req.user.id
-            }
-        };
-
-        jwt.sign(
-            payload,
-            process.env.JWT_SECRET,
-            { expiresIn: 360000 },
-            (err, token) => {
-                if (err) throw err;
-                res.redirect(`${process.env.CLIENT_URL}/auth/success?token=${token}`);
-            }
-        );
-    }
+    passport.authenticate('google', { failureRedirect: `${process.env.CLIENT_URL}/login`, session: false }),
+    handleOAuthCallback
 );
 
 router.get('/github', passport.authenticate('github', { scope: ['user:email'], session: false }));
 
 router.get(
     '/callback/github',
-    passport.authenticate('github', { failureRedirect: '/login', session: false }),
-    (req, res) => {
-        const payload = {
-            user: {
-                id: req.user.id
-            }
-        };
-
-        jwt.sign(
-            payload,
-            process.env.JWT_SECRET,
-            { expiresIn: 360000 },
-            (err, token) => {
-                if (err) throw err;
-                res.redirect(`${process.env.CLIENT_URL}/auth/success?token=${token}`);
-            }
-        );
-    }
+    passport.authenticate('github', { failureRedirect: `${process.env.CLIENT_URL}/login`, session: false }),
+    handleOAuthCallback
 );
 
-router.post('/register', async (req, res) => {
+router.post('/exchange', validate(oauthExchangeSchema), async (req, res) => {
+    try {
+        const decoded = jwt.verify(req.body.token, process.env.JWT_SECRET);
+
+        if (decoded.purpose !== 'oauth' || !decoded.user || !decoded.user.id) {
+            return res.status(401).json({ msg: 'Invalid or expired token' });
+        }
+
+        const user = await User.findById(decoded.user.id);
+        if (!user) {
+            return res.status(401).json({ msg: 'Invalid or expired token' });
+        }
+
+        const token = await signToken(user.id);
+        setSessionCookie(res, token);
+        res.json({ token });
+    } catch (err) {
+        res.status(401).json({ msg: 'Invalid or expired token' });
+    }
+});
+
+router.post('/register', validate(registerSchema), async (req, res) => {
     const { username, email, password } = req.body;
+    // Same response for new and existing addresses to avoid account enumeration.
+    const genericMessage = 'If the address is available, a verification code is on its way.';
 
     try {
         let user = await User.findOne({ email });
         if (user) {
-            return res.status(400).json({ msg: 'User already exists' });
+            return res.status(200).json({ msg: genericMessage });
         }
 
-        const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+        const verificationCode = generateVerificationCode();
 
         user = new User({
             username,
             email,
             password,
-            verificationCode,
-            verificationCodeExpires: Date.now() + 10 * 60 * 1000,
+            verificationCode: hashVerificationCode(verificationCode),
+            verificationCodeExpires: Date.now() + VERIFICATION_TTL_MS,
             isVerified: false
         });
 
@@ -81,16 +98,23 @@ router.post('/register', async (req, res) => {
 
         await user.save();
 
-        await sendVerificationEmail(email, verificationCode);
+        try {
+            await sendVerificationEmail(email, verificationCode);
+        } catch (mailErr) {
+            logger.error({ err: mailErr }, 'Verification email failed');
+            return res.status(502).json({
+                msg: 'Your account was created, but we could not send the verification email. Please use "Resend code" shortly.'
+            });
+        }
 
-        res.json({ msg: 'Registration successful. Please check your email for the verification code.' });
+        res.status(200).json({ msg: genericMessage });
     } catch (err) {
-        console.error(err.message);
+        logger.error({ err }, 'Registration failed');
         res.status(500).send('Server Error');
     }
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', validate(loginSchema), async (req, res) => {
     const { email, password } = req.body;
 
     try {
@@ -99,8 +123,10 @@ router.post('/login', async (req, res) => {
             return res.status(400).json({ msg: 'Invalid Credentials' });
         }
 
-        if (!user.googleId && !user.githubId && !user.isVerified) {
-            return res.status(400).json({ msg: 'Please verify your email address before logging in' });
+        // Validate the password before revealing verification state, so the
+        // endpoint cannot be used to discover which addresses are registered.
+        if (!user.password) {
+            return res.status(400).json({ msg: 'Invalid Credentials' });
         }
 
         const isMatch = await bcrypt.compare(password, user.password);
@@ -108,23 +134,15 @@ router.post('/login', async (req, res) => {
             return res.status(400).json({ msg: 'Invalid Credentials' });
         }
 
-        const payload = {
-            user: {
-                id: user.id
-            }
-        };
+        if (!user.googleId && !user.githubId && !user.isVerified) {
+            return res.status(400).json({ msg: 'Please verify your email address before logging in' });
+        }
 
-        jwt.sign(
-            payload,
-            process.env.JWT_SECRET,
-            { expiresIn: 360000 },
-            (err, token) => {
-                if (err) throw err;
-                res.json({ token });
-            }
-        );
+        const token = await signToken(user.id);
+        setSessionCookie(res, token);
+        res.json({ token });
     } catch (err) {
-        console.error(err.message);
+        logger.error({ err }, 'Login failed');
         res.status(500).send('Server Error');
     }
 });
@@ -134,26 +152,37 @@ router.get('/user', auth, async (req, res) => {
         const user = await User.findById(req.user.id).select('-password');
         res.json(user);
     } catch (err) {
-        console.error(err.message);
+        logger.error({ err }, 'Failed to load user');
         res.status(500).send('Server Error');
     }
 });
 
-router.post('/verify', async (req, res) => {
+router.post('/logout', (req, res) => {
+    clearSessionCookie(res);
+    res.status(200).json({ msg: 'Logged out' });
+});
+
+router.post('/verify', validate(verifyEmailSchema), async (req, res) => {
     const { email, code } = req.body;
 
     try {
         let user = await User.findOne({ email });
 
         if (!user) {
-            return res.status(400).json({ msg: 'Invalid Request' });
+            return res.status(400).json({ msg: 'Invalid or expired verification code' });
         }
 
         if (user.isVerified) {
-            return res.status(400).json({ msg: 'User already verified' });
+            return res.status(400).json({ msg: 'Invalid or expired verification code' });
         }
 
-        if (user.verificationCode !== code || user.verificationCodeExpires < Date.now()) {
+        const hashedCode = hashVerificationCode(code);
+        const codeMatches = Boolean(user.verificationCode) &&
+            safeCompare(user.verificationCode, hashedCode);
+        const codeExpired = !user.verificationCodeExpires ||
+            new Date(user.verificationCodeExpires).getTime() < Date.now();
+
+        if (!codeMatches || codeExpired) {
             return res.status(400).json({ msg: 'Invalid or expired verification code' });
         }
 
@@ -162,68 +191,56 @@ router.post('/verify', async (req, res) => {
         user.verificationCodeExpires = undefined;
         await user.save();
 
-        const payload = {
-            user: {
-                id: user.id
-            }
-        };
-
-        jwt.sign(
-            payload,
-            process.env.JWT_SECRET,
-            { expiresIn: 360000 },
-            (err, token) => {
-                if (err) throw err;
-                res.json({ token, msg: 'Email verified successfully' });
-            }
-        );
+        const token = await signToken(user.id);
+        setSessionCookie(res, token);
+        res.json({ token, msg: 'Email verified successfully' });
     } catch (err) {
-        console.error(err.message);
+        logger.error({ err }, 'Email verification failed');
         res.status(500).send('Server Error');
     }
 });
 
-router.post('/resend-verification', async (req, res) => {
+router.post('/resend-verification', validate(emailOnlySchema), async (req, res) => {
     const { email } = req.body;
-
-    try {
-        let user = await User.findOne({ email });
-
-        if (!user) {
-            return res.status(400).json({ msg: 'User not found' });
-        }
-
-        if (user.isVerified) {
-            return res.status(400).json({ msg: 'User already verified' });
-        }
-
-        if (user.verificationCodeExpires && user.verificationCodeExpires > Date.now()) {
-            const timeRemaining = Math.ceil((user.verificationCodeExpires - Date.now()) / 1000 / 60);
-            return res.status(400).json({ msg: `Please wait ${timeRemaining} minute(s) before requesting a new code` });
-        }
-
-        const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
-        user.verificationCode = verificationCode;
-        user.verificationCodeExpires = Date.now() + 10 * 60 * 1000;
-        await user.save();
-
-        await sendVerificationEmail(email, verificationCode);
-
-        res.json({ msg: 'Verification code sent' });
-    } catch (err) {
-        console.error(err.message);
-        res.status(500).send('Server Error');
-    }
-});
-
-router.post('/forgot-password', async (req, res) => {
-    const { email } = req.body;
+    // Always answer the same way, whether or not an unverified account exists.
+    const genericMessage = 'If an unverified account exists for that address, a new code has been sent.';
 
     try {
         const user = await User.findOne({ email });
 
+        if (!user || user.isVerified) {
+            return res.status(200).json({ msg: genericMessage });
+        }
+
+        const verificationCode = generateVerificationCode();
+        user.verificationCode = hashVerificationCode(verificationCode);
+        user.verificationCodeExpires = Date.now() + VERIFICATION_TTL_MS;
+        await user.save();
+
+        try {
+            await sendVerificationEmail(email, verificationCode);
+        } catch (mailErr) {
+            logger.error({ err: mailErr }, 'Verification email failed');
+            return res.status(502).json({ msg: 'Could not send the verification email. Please try again later.' });
+        }
+
+        res.status(200).json({ msg: genericMessage });
+    } catch (err) {
+        logger.error({ err }, 'Failed to resend verification code');
+        res.status(500).send('Server Error');
+    }
+});
+
+router.post('/forgot-password', validate(emailOnlySchema), async (req, res) => {
+    const { email } = req.body;
+    const genericMessage = 'If an account with that email exists, a reset link has been sent.';
+
+    try {
+        const user = await User.findOne({ email });
+
+        // Always return the same response to avoid account enumeration.
         if (!user) {
-            return res.status(404).json({ msg: 'User not found' });
+            return res.status(200).json({ success: true, data: genericMessage });
         }
 
         const resetToken = crypto.randomBytes(20).toString('hex');
@@ -233,7 +250,7 @@ router.post('/forgot-password', async (req, res) => {
             .update(resetToken)
             .digest('hex');
 
-        user.resetPasswordExpire = Date.now() + 10 * 60 * 1000;
+        user.resetPasswordExpire = Date.now() + RESET_TTL_MS;
 
         await user.save();
 
@@ -241,9 +258,9 @@ router.post('/forgot-password', async (req, res) => {
 
         try {
             await sendPasswordResetEmail(user.email, resetUrl);
-            res.status(200).json({ success: true, data: 'Email sent' });
+            res.status(200).json({ success: true, data: genericMessage });
         } catch (err) {
-            console.error(err);
+            logger.error({ err }, 'Password reset email failed');
             user.resetPasswordToken = undefined;
             user.resetPasswordExpire = undefined;
 
@@ -252,12 +269,12 @@ router.post('/forgot-password', async (req, res) => {
             return res.status(500).json({ msg: 'Email could not be sent' });
         }
     } catch (err) {
-        console.error(err.message);
+        logger.error({ err }, 'Password reset request failed');
         res.status(500).send('Server Error');
     }
 });
 
-router.put('/reset-password/:resetToken', async (req, res) => {
+router.put('/reset-password/:resetToken', validate(resetPasswordSchema), async (req, res) => {
     const resetPasswordToken = crypto
         .createHash('sha256')
         .update(req.params.resetToken)
@@ -282,7 +299,7 @@ router.put('/reset-password/:resetToken', async (req, res) => {
 
         res.status(200).json({ success: true, data: 'Password updated' });
     } catch (err) {
-        console.error(err.message);
+        logger.error({ err }, 'Password reset failed');
         res.status(500).send('Server Error');
     }
 });

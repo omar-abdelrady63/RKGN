@@ -1,22 +1,20 @@
-import React, { useContext } from 'react';
+import { useContext } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import AuthContext from '../context/AuthContext';
 import { CircularProgress, Box } from '@mui/material';
 
 const PrivateRoute = () => {
-    const authContext = useContext(AuthContext);
-    const { isAuthenticated, loading } = authContext;
-    console.log('PrivateRoute State:', { isAuthenticated, loading });
+  const { isAuthenticated, loading } = useContext(AuthContext);
 
-    if (loading) {
-        return (
-            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
-                <CircularProgress />
-            </Box>
-        );
-    }
+  if (loading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+        <CircularProgress size={26} />
+      </Box>
+    );
+  }
 
-    return isAuthenticated ? <Outlet /> : <Navigate to="/login" />;
+  return isAuthenticated ? <Outlet /> : <Navigate to="/login" />;
 };
 
 export default PrivateRoute;

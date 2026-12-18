@@ -4,6 +4,7 @@ const auth = require('../middleware/auth');
 const User = require('../models/User');
 const multer = require('multer');
 const ImageKit = require('imagekit');
+const logger = require('../utils/logger');
 
 const imagekit = new ImageKit({
     publicKey: process.env.IMAGEKIT_PUBLIC_KEY,
@@ -32,7 +33,7 @@ router.post('/avatar', auth, upload.single('file'), async (req, res) => {
             folder: '/avatars',
         }, async (error, result) => {
             if (error) {
-                console.error('ImageKit Upload Error:', error);
+                logger.error({ err: error }, 'ImageKit upload failed');
                 return res.status(500).json({ msg: 'Error uploading image' });
             }
 
@@ -42,13 +43,13 @@ router.post('/avatar', auth, upload.single('file'), async (req, res) => {
                 await user.save();
                 res.json(user);
             } catch (dbError) {
-                console.error('Database Save Error:', dbError);
+                logger.error({ err: dbError }, 'Saving avatar failed');
                 return res.status(500).json({ msg: 'Error saving user profile' });
             }
         });
 
     } catch (err) {
-        console.error(err.message);
+        logger.error({ err }, 'Avatar upload failed');
         res.status(500).send('Server Error');
     }
 });

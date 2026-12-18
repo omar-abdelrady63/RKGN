@@ -1,21 +1,22 @@
 const jwt = require('jsonwebtoken');
+const logger = require('../utils/logger');
+const { SESSION_COOKIE } = require('../utils/tokens');
 
 module.exports = function (req, res, next) {
-    const token = req.header('x-auth-token');
+    // Browser clients use the httpOnly cookie; the header keeps API clients
+    // and the integration tests working.
+    const token = req.cookies?.[SESSION_COOKIE] || req.header('x-auth-token');
 
     if (!token) {
-        console.log('Auth Middleware: No token provided');
         return res.status(401).json({ msg: 'No token, authorization denied' });
     }
 
     try {
-        console.log('Auth Middleware: Verifying token...');
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         req.user = decoded.user;
-        console.log('Auth Middleware: Token verified for user', req.user.id);
         next();
     } catch (err) {
-        console.error('Auth Middleware: Verification failed:', err.message);
+        logger.debug({ message: err.message }, 'Invalid auth token');
         res.status(401).json({ msg: 'Token is not valid' });
     }
 };

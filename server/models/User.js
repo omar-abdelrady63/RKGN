@@ -4,12 +4,15 @@ const UserSchema = new mongoose.Schema({
     username: {
         type: String,
         required: true,
-        unique: true
+        unique: true,
+        trim: true
     },
     email: {
         type: String,
         required: true,
-        unique: true
+        unique: true,
+        lowercase: true,
+        trim: true
     },
     password: {
         type: String
@@ -19,6 +22,16 @@ const UserSchema = new mongoose.Schema({
     },
     githubId: {
         type: String
+    },
+    // Encrypted personal access token with `repo` scope, used only for exports.
+    githubToken: {
+        type: String
+    },
+    githubLogin: {
+        type: String
+    },
+    githubConnectedAt: {
+        type: Date
     },
     avatar: {
         type: String
@@ -34,7 +47,25 @@ const UserSchema = new mongoose.Schema({
         default: false
     },
     resetPasswordToken: String,
-    resetPasswordExpire: Date
+    resetPasswordExpire: Date,
+    aiUsage: {
+        date: { type: String, default: '' },
+        count: { type: Number, default: 0 }
+    }
 }, { timestamps: true });
+
+// Never serialize credentials or single-use tokens to API responses.
+UserSchema.set('toJSON', {
+    transform: (doc, ret) => {
+        delete ret.password;
+        delete ret.verificationCode;
+        delete ret.verificationCodeExpires;
+        delete ret.resetPasswordToken;
+        delete ret.resetPasswordExpire;
+        delete ret.githubToken;
+        delete ret.__v;
+        return ret;
+    }
+});
 
 module.exports = mongoose.model('User', UserSchema);

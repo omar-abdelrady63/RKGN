@@ -2,7 +2,6 @@ import React, { createContext, useReducer, useEffect } from 'react';
 import api from '../services/api';
 
 const initialState = {
-    token: localStorage.getItem('token'),
     isAuthenticated: null,
     loading: true,
     user: null
@@ -21,10 +20,8 @@ const authReducer = (state, action) => {
             };
         case 'REGISTER_SUCCESS':
         case 'LOGIN_SUCCESS':
-            localStorage.setItem('token', action.payload.token);
             return {
                 ...state,
-                ...action.payload,
                 isAuthenticated: true,
                 loading: false
             };
@@ -32,10 +29,8 @@ const authReducer = (state, action) => {
         case 'AUTH_ERROR':
         case 'LOGIN_FAIL':
         case 'LOGOUT':
-            localStorage.removeItem('token');
             return {
                 ...state,
-                token: null,
                 isAuthenticated: false,
                 loading: false,
                 user: null
@@ -48,29 +43,26 @@ const authReducer = (state, action) => {
 export const AuthProvider = ({ children }) => {
     const [state, dispatch] = useReducer(authReducer, initialState);
 
-    useEffect(() => {
-        loadUser();
-    }, []);
-
     const loadUser = async () => {
         try {
-            console.log('Loading user...');
             const res = await api.get('/auth/user');
-            console.log('User loaded successfully');
             dispatch({
                 type: 'USER_LOADED',
                 payload: res.data
             });
-        } catch (err) {
-            console.log('Load user failed:', err.response?.data || err.message);
+        } catch {
             dispatch({ type: 'AUTH_ERROR' });
         }
     };
 
+    useEffect(() => {
+        loadUser();
+    }, []);
+
     const register = async (username, email, password) => {
         try {
             const res = await api.post('/auth/register', { username, email, password });
-            // No token returned yet, just success message
+            // No session yet; the user verifies their email first.
             return res.data;
         } catch (err) {
             dispatch({
@@ -84,7 +76,6 @@ export const AuthProvider = ({ children }) => {
     const verify = async (email, code) => {
         try {
             const res = await api.post('/auth/verify', { email, code });
-            localStorage.setItem('token', res.data.token);
             dispatch({
                 type: 'LOGIN_SUCCESS',
                 payload: res.data
@@ -130,7 +121,6 @@ export const AuthProvider = ({ children }) => {
     const login = async (email, password) => {
         try {
             const res = await api.post('/auth/login', { email, password });
-            localStorage.setItem('token', res.data.token);
             dispatch({
                 type: 'LOGIN_SUCCESS',
                 payload: res.data
@@ -145,15 +135,20 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const logout = () => dispatch({ type: 'LOGOUT' });
+    const logout = () => {
+        dispatch({ type: 'LOGOUT' });
+        api.post('/auth/logout').catch(() => {
+            // The local state is already cleared; the cookie expires server-side.
+        });
+    };
 
     return (
         <AuthContext.Provider
             value={{
-                token: state.token,
                 isAuthenticated: state.isAuthenticated,
                 loading: state.loading,
                 user: state.user,
+                loadUser,
                 register,
                 login,
                 verify,
@@ -169,4 +164,3 @@ export const AuthProvider = ({ children }) => {
 };
 
 export default AuthContext;
-

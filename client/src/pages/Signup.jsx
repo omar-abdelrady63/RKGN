@@ -1,173 +1,171 @@
 import { useState, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import AuthContext from '../context/AuthContext';
-import { Box, TextField, Typography, Alert, Divider, Button, InputAdornment, IconButton } from '@mui/material';
-import { Visibility, VisibilityOff } from '@mui/icons-material';
-import GoogleIcon from '@mui/icons-material/Google';
-import GitHubIcon from '@mui/icons-material/GitHub';
+import {
+  Box,
+  TextField,
+  Typography,
+  Alert,
+  Divider,
+  Button,
+  InputAdornment,
+  IconButton,
+  Stack,
+  useTheme,
+} from '@mui/material';
+import { Eye, EyeOff } from 'lucide-react';
 import CustomButton from '../components/common/CustomButton';
-import CardWrapper from '../components/common/CardWrapper';
+import AuthShell from '../components/layout/AuthShell';
+import { GoogleMark, GitHubMark } from '../components/common/BrandIcons';
 import SEO from '../components/SEO';
 
 export default function Signup() {
-    const [formData, setFormData] = useState({ username: '', email: '', password: '', confirmPassword: '' });
-    const [showPassword, setShowPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-    const [error, setError] = useState('');
-    const [loading, setLoading] = useState(false);
-    const { register } = useContext(AuthContext);
-    const navigate = useNavigate();
+  const [formData, setFormData] = useState({ username: '', email: '', password: '', confirmPassword: '' });
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { register } = useContext(AuthContext);
+  const navigate = useNavigate();
+  const theme = useTheme();
+  const t = theme.palette.rkgn;
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setError('');
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
 
-        if (formData.password !== formData.confirmPassword) {
-            setError('Passwords do not match');
-            return;
-        }
+    if (formData.password !== formData.confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
 
-        setLoading(true);
-        try {
-            await register(formData.username, formData.email, formData.password);
-            navigate('/verify-email', { state: { email: formData.email } });
-        } catch (err) {
-            setError(err || 'Failed to register');
-        } finally {
-            setLoading(false);
-        }
-    };
+    setLoading(true);
+    try {
+      await register(formData.username, formData.email, formData.password);
+      navigate('/verify-email', { state: { email: formData.email } });
+    } catch (err) {
+      setError(err || 'Failed to register');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    return (
-        <Box sx={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            minHeight: 'calc(100vh - 64px)',
-            py: 4
-        }}>
-            <SEO title="Sign Up" description="Create a new RKGN account." />
-            <CardWrapper
-                sx={{
-                    maxWidth: 400,
-                    width: '100%',
-                    p: { xs: 2, sm: 3 },
-                    mx: { xs: 2, sm: 'auto' }
-                }}
+  return (
+    <>
+      <SEO title="Create account" description="Create a new RKGN account." />
+      <AuthShell
+        title="Create your account"
+        subtitle="Start generating structured backend projects in your workspace."
+      >
+        {error && <Alert severity="error" sx={{ mb: 2.5 }}>{error}</Alert>}
+
+        <Box component="form" onSubmit={handleSubmit}>
+          <Stack spacing={2}>
+            <TextField
+              fullWidth
+              label="Username"
+              autoComplete="username"
+              value={formData.username}
+              onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+              required
+              autoFocus
+            />
+            <TextField
+              fullWidth
+              label="Email address"
+              type="email"
+              autoComplete="email"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              required
+            />
+            <TextField
+              fullWidth
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              required
+              InputProps={{
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword(!showPassword)}
+                      edge="end"
+                      size="small"
+                    >
+                      {showPassword ? <EyeOff size={16} strokeWidth={1.6} /> : <Eye size={16} strokeWidth={1.6} />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              }}
+            />
+            <TextField
+              fullWidth
+              label="Confirm password"
+              type={showConfirmPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              value={formData.confirmPassword}
+              onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+              required
+              InputProps={{
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                      aria-pressed={showConfirmPassword}
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      edge="end"
+                      size="small"
+                    >
+                      {showConfirmPassword ? <EyeOff size={16} strokeWidth={1.6} /> : <Eye size={16} strokeWidth={1.6} />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              }}
+            />
+
+            <CustomButton fullWidth size="large" type="submit" loading={loading}>
+              Create account
+            </CustomButton>
+          </Stack>
+
+          <Divider sx={{ my: 3, fontSize: '0.75rem', color: t.textMuted }}>or continue with</Divider>
+
+          <Stack direction="row" spacing={1.5} sx={{ mb: 3 }}>
+            <Button
+              fullWidth
+              variant="outlined"
+              startIcon={<GoogleMark />}
+              href="/api/auth/google"
             >
-                <Typography variant="h4" align="center" gutterBottom fontWeight="700">
-                    Create Account
-                </Typography>
-                <Typography variant="body2" color="text.secondary" align="center" sx={{ mb: 3 }}>
-                    Join RKGN and start building
-                </Typography>
+              Google
+            </Button>
+            <Button
+              fullWidth
+              variant="outlined"
+              startIcon={<GitHubMark size={16} />}
+              href="/api/auth/github"
+            >
+              GitHub
+            </Button>
+          </Stack>
 
-                {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-
-                <Box component="form" onSubmit={handleSubmit}>
-                    <TextField
-                        fullWidth
-                        label="Username"
-                        value={formData.username}
-                        onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                        margin="normal"
-                        required
-                        autoFocus
-                    />
-                    <TextField
-                        fullWidth
-                        label="Email Address"
-                        type="email"
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        margin="normal"
-                        required
-                    />
-                    <TextField
-                        fullWidth
-                        label="Password"
-                        type={showPassword ? 'text' : 'password'}
-                        value={formData.password}
-                        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                        margin="normal"
-                        required
-                        InputProps={{
-                            endAdornment: (
-                                <InputAdornment position="end">
-                                    <IconButton
-                                        aria-label="toggle password visibility"
-                                        onClick={() => setShowPassword(!showPassword)}
-                                        edge="end"
-                                    >
-                                        {showPassword ? <VisibilityOff /> : <Visibility />}
-                                    </IconButton>
-                                </InputAdornment>
-                            ),
-                        }}
-                    />
-                    <TextField
-                        fullWidth
-                        label="Confirm Password"
-                        type={showConfirmPassword ? 'text' : 'password'}
-                        value={formData.confirmPassword}
-                        onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                        margin="normal"
-                        required
-                        sx={{ mb: 3 }}
-                        InputProps={{
-                            endAdornment: (
-                                <InputAdornment position="end">
-                                    <IconButton
-                                        aria-label="toggle confirm password visibility"
-                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                        edge="end"
-                                    >
-                                        {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
-                                    </IconButton>
-                                </InputAdornment>
-                            ),
-                        }}
-                    />
-
-                    <CustomButton
-                        fullWidth
-                        type="submit"
-                        loading={loading}
-                        sx={{ mb: 2 }}
-                    >
-                        Sign Up
-                    </CustomButton>
-
-                    <Divider sx={{ my: 2 }}>OR</Divider>
-
-                    <Button
-                        fullWidth
-                        variant="outlined"
-                        startIcon={<GoogleIcon />}
-                        href={`/api/auth/google`}
-                        sx={{ mb: 2 }}
-                    >
-                        Sign up with Google
-                    </Button>
-
-                    <Button
-                        fullWidth
-                        variant="outlined"
-                        startIcon={<GitHubIcon />}
-                        href={`/api/auth/github`}
-                        sx={{ mb: 2, borderColor: 'text.primary', color: 'text.primary' }}
-                    >
-                        Sign up with GitHub
-                    </Button>
-
-                    <Typography variant="body2" align="center">
-                        Already have an account?{' '}
-                        <Link to="/login" style={{ color: 'inherit', fontWeight: 600 }}>
-                            Sign In
-                        </Link>
-                    </Typography>
-                </Box>
-            </CardWrapper>
+          <Typography variant="body2" align="center" sx={{ color: t.textSecondary }}>
+            Already have an account?{' '}
+            <Box
+              component={Link}
+              to="/login"
+              sx={{ color: t.textPrimary, fontWeight: 500, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
+            >
+              Sign in
+            </Box>
+          </Typography>
         </Box>
-    );
+      </AuthShell>
+    </>
+  );
 }

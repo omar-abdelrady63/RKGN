@@ -1,6 +1,7 @@
 const ejs = require('ejs');
 const fs = require('fs');
 const path = require('path');
+const logger = require('../utils/logger');
 
 class CodeGenerator {
     constructor(project) {
@@ -16,9 +17,9 @@ class CodeGenerator {
             this.baseTemplatePath = path.join(__dirname, `../templates/${this.language}/${this.framework}/${dbType}`);
         }
 
-        console.log(`[CodeGen] Initialized for: ${this.language}/${this.framework} (${dbType})`);
-        console.log(`[CodeGen] DRF Enabled: ${this.useDRF}`);
-        console.log(`[CodeGen] Template path: ${this.baseTemplatePath}`);
+        logger.debug(`[CodeGen] Initialized for: ${this.language}/${this.framework} (${dbType})`);
+        logger.debug(`[CodeGen] DRF Enabled: ${this.useDRF}`);
+        logger.debug(`[CodeGen] Template path: ${this.baseTemplatePath}`);
     }
 
     sanitizeFileName(name) {
@@ -36,14 +37,13 @@ class CodeGenerator {
                 const content = await ejs.renderFile(templatePath, context);
                 return { path: outputPath, content };
             } catch (err) {
-                console.error(`[CodeGen] Error rendering ${templateName}:`, err);
+                logger.error({ err }, `[CodeGen] Error rendering ${templateName}`);
             }
         }
         return null;
     }
 
     getLaravelFieldType(type, name) {
-        // console.log(`getLaravelFieldType called with: type=${type}, name=${name}`);
         if (name === 'id') return 'id';
         switch (type) {
             case 'String': return 'string';
@@ -74,9 +74,7 @@ class CodeGenerator {
                 return await this.generateExpress(files);
             }
         } catch (err) {
-            console.error('[CodeGen] Fatal error during code generation:');
-            console.error('Error:', err.message);
-            console.error('Stack:', err.stack);
+            logger.error({ err }, '[CodeGen] Fatal error during code generation');
             throw err;
         }
     }
@@ -98,7 +96,7 @@ class CodeGenerator {
     }
 
     async generateSpringBoot(files) {
-        console.log('[CodeGen] Generating Spring Boot project...');
+        logger.debug('[CodeGen] Generating Spring Boot project...');
         const projectName = this.project.projectSlug;
         const packageName = this.project.projectSlug.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
         const className = this.capitalize(packageName) + 'Application';
@@ -155,7 +153,7 @@ class CodeGenerator {
     }
 
     async generateDjango(files) {
-        console.log('[CodeGen] Generating Django project...');
+        logger.debug('[CodeGen] Generating Django project...');
         const projectName = this.project.projectSlug.replace(/-/g, '_');
         const context = {
             project: this.project,
@@ -209,29 +207,29 @@ class CodeGenerator {
     }
 
     async generateExpress(files) {
-        console.log('[CodeGen] Rendering app.js...');
+        logger.debug('[CodeGen] Rendering app.js...');
         const appContent = await ejs.renderFile(path.join(this.baseTemplatePath, 'app.js.ejs'), { project: this.project });
         files.push({ path: 'app.js', content: appContent });
-        console.log('[CodeGen] Rendering package.json...');
+        logger.debug('[CodeGen] Rendering package.json...');
         const packageContent = await ejs.renderFile(path.join(this.baseTemplatePath, 'package.json.ejs'), { project: this.project });
         files.push({ path: 'package.json', content: packageContent });
 
         const dbConfigTemplatePath = path.join(this.baseTemplatePath, 'config/database.js.ejs');
         if (fs.existsSync(dbConfigTemplatePath)) {
-            console.log('[CodeGen] Generating database config...');
+            logger.debug('[CodeGen] Generating database config...');
             const dbConfigContent = await ejs.renderFile(dbConfigTemplatePath, { project: this.project });
             files.push({ path: 'config/database.js', content: dbConfigContent });
         }
 
         if (this.project.models && Array.isArray(this.project.models)) {
-            console.log(`[CodeGen] Processing ${this.project.models.length} models...`);
+            logger.debug(`[CodeGen] Processing ${this.project.models.length} models...`);
 
             for (const model of this.project.models) {
                 try {
                     const sanitizedName = this.sanitizeFileName(model.name);
-                    console.log(`[CodeGen] Processing model: ${model.name} (sanitized: ${sanitizedName})`);
+                    logger.debug(`[CodeGen] Processing model: ${model.name} (sanitized: ${sanitizedName})`);
 
-                    console.log(`[CodeGen] Rendering model file for ${model.name}...`);
+                    logger.debug(`[CodeGen] Rendering model file for ${model.name}...`);
                     const modelContent = await ejs.renderFile(
                         path.join(this.baseTemplatePath, 'models/model.js.ejs'),
                         { model, sanitizedName }
@@ -239,7 +237,7 @@ class CodeGenerator {
                     files.push({ path: `models/${sanitizedName}.js`, content: modelContent });
 
                     if (model.crud) {
-                        console.log(`[CodeGen] CRUD enabled for ${model.name}, generating route and controller...`);
+                        logger.debug(`[CodeGen] CRUD enabled for ${model.name}, generating route and controller...`);
 
                         const routeContent = await ejs.renderFile(
                             path.join(this.baseTemplatePath, 'routes/route.js.ejs'),
@@ -254,13 +252,12 @@ class CodeGenerator {
                         files.push({ path: `controllers/${sanitizedName}Controller.js`, content: controllerContent });
                     }
                 } catch (modelErr) {
-                    console.error(`[CodeGen] Error processing model ${model.name}:`, modelErr.message);
-                    console.error('[CodeGen] Model data:', JSON.stringify(model, null, 2));
+                    logger.error({ err: modelErr, model: model.name }, `[CodeGen] Error processing model ${model.name}`);
                     throw new Error(`Failed to generate files for model "${model.name}": ${modelErr.message}`);
                 }
             }
         } else {
-            console.log('[CodeGen] No models to process');
+            logger.debug('[CodeGen] No models to process');
         }
 
         const readmeFile = await this.renderTemplateWithFallback('README.md.ejs', 'README.md', { project: this.project });
@@ -270,7 +267,7 @@ class CodeGenerator {
         const envFile = await this.renderTemplateWithFallback('.env.ejs', '.env', { project: this.project });
         if (envFile) files.push(envFile);
 
-        console.log(`[CodeGen] Successfully generated ${files.length} files`);
+        logger.debug(`[CodeGen] Successfully generated ${files.length} files`);
         return files;
     }
     getNestJSType(type) {
@@ -298,7 +295,7 @@ class CodeGenerator {
     }
 
     async generateNestJS(files) {
-        console.log('[CodeGen] Generating Nest.js project...');
+        logger.debug('[CodeGen] Generating Nest.js project...');
         const projectName = this.project.projectSlug;
 
         const context = {
@@ -359,7 +356,7 @@ class CodeGenerator {
     }
 
     async generateLaravel(files) {
-        console.log('[CodeGen] Generating Laravel project...');
+        logger.debug('[CodeGen] Generating Laravel project...');
         const projectName = this.project.projectSlug;
 
         const context = {
@@ -423,7 +420,7 @@ class CodeGenerator {
     }
 
     async generateAspNetCore(files) {
-        console.log('[CodeGen] Generating ASP.NET Core project...');
+        logger.debug('[CodeGen] Generating ASP.NET Core project...');
         const projectName = this.project.projectSlug;
         const namespace = this.project.projectSlug.replace(/[^a-zA-Z0-9]/g, '');
 
