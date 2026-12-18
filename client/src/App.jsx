@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
 import { AuthProvider } from './context/AuthContext';
 import MainLayout from './components/layout/MainLayout';
 import PrivateRoute from './components/PrivateRoute';
@@ -72,6 +73,7 @@ function App() {
           </Routes>
         </Suspense>
       </AuthProvider>
+      <Analytics />
     </Router>
   );
 }
