@@ -28,8 +28,10 @@ import {
 import { EASE_STANDARD, FONT_MONO } from '../../theme/tokens';
 import AuthContext from '../../context/AuthContext';
 import ColorModeContext from '../../context/ColorModeContext';
+import CookieConsentContext from '../../context/CookieConsentContext';
 import BrandMark from '../common/BrandMark';
 import { GitHubMark } from '../common/BrandIcons';
+import { LEGAL_LINKS } from '../../data/legalDocuments';
 
 const SIDEBAR_WIDTH = 236;
 const AUTH_PATHS = ['/login', '/signup', '/verify-email', '/forgot-password', '/reset-password', '/auth/success'];
@@ -37,6 +39,7 @@ const AUTH_PATHS = ['/login', '/signup', '/verify-email', '/forgot-password', '/
 export default function MainLayout() {
   const { isAuthenticated, user, logout } = useContext(AuthContext);
   const { mode, toggleColorMode } = useContext(ColorModeContext);
+  const { openPreferences } = useContext(CookieConsentContext);
   const theme = useTheme();
   const tokens = theme.palette.rkgn;
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -316,6 +319,57 @@ export default function MainLayout() {
         <Box
           sx={{
             px: 2,
+            py: 1,
+            borderTop: `1px solid ${tokens.borderSubtle}`,
+            display: 'flex',
+            flexWrap: 'wrap',
+            columnGap: 1.5,
+            rowGap: 0.5,
+            fontFamily: FONT_MONO,
+            fontSize: '0.6875rem',
+          }}
+        >
+          {LEGAL_LINKS.map((item) => (
+            <Box
+              key={item.key}
+              component={Link}
+              to={item.path}
+              onClick={() => setMobileOpen(false)}
+              sx={{
+                color: tokens.textMuted,
+                textDecoration: 'none',
+                '&:hover': { color: tokens.textPrimary },
+              }}
+            >
+              {item.shortLabel}
+            </Box>
+          ))}
+          <Box
+            component="button"
+            type="button"
+            onClick={() => {
+              setMobileOpen(false);
+              openPreferences();
+            }}
+            sx={{
+              appearance: 'none',
+              border: 'none',
+              background: 'none',
+              p: 0,
+              fontFamily: 'inherit',
+              fontSize: 'inherit',
+              color: tokens.textMuted,
+              cursor: 'pointer',
+              '&:hover': { color: tokens.textPrimary },
+            }}
+          >
+            Cookies
+          </Box>
+        </Box>
+
+        <Box
+          sx={{
+            px: 2,
             py: 1.5,
             borderTop: `1px solid ${tokens.borderSubtle}`,
             display: 'flex',
@@ -562,6 +616,71 @@ export default function MainLayout() {
       >
         <Outlet />
       </Box>
+
+      {!isAuthRoute && (
+        <Box
+          component="footer"
+          sx={{
+            borderTop: `1px solid ${tokens.borderSubtle}`,
+            backgroundColor: tokens.bgCanvas,
+            px: { xs: 2, sm: 3 },
+            py: 2,
+          }}
+        >
+          <Box
+            sx={{
+              maxWidth: 1360,
+              mx: 'auto',
+              display: 'flex',
+              flexDirection: { xs: 'column', sm: 'row' },
+              alignItems: { xs: 'flex-start', sm: 'center' },
+              justifyContent: 'space-between',
+              gap: 1.5,
+            }}
+          >
+            <BrandMark size={16} color={tokens.textPrimary} />
+            <Box
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: { xs: 2, sm: 3 },
+                fontFamily: FONT_MONO,
+                fontSize: '0.72rem',
+              }}
+            >
+              {LEGAL_LINKS.map((item) => (
+                <Box
+                  key={item.key}
+                  component={Link}
+                  to={item.path}
+                  sx={{ color: tokens.textSecondary, textDecoration: 'none', '&:hover': { color: tokens.textPrimary } }}
+                >
+                  {item.label}
+                </Box>
+              ))}
+              <Box
+                component="button"
+                type="button"
+                onClick={openPreferences}
+                sx={{
+                  appearance: 'none',
+                  border: 'none',
+                  background: 'none',
+                  p: 0,
+                  fontFamily: 'inherit',
+                  fontSize: 'inherit',
+                  color: tokens.textSecondary,
+                  cursor: 'pointer',
+                  '&:hover': { color: tokens.textPrimary },
+                }}
+              >
+                Cookie preferences
+              </Box>
+            </Box>
+          </Box>
+        </Box>
+      )}
     </Box>
   );
 }

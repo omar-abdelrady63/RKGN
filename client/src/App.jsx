@@ -1,6 +1,5 @@
 import { lazy, Suspense, useState, useMemo, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { Analytics } from '@vercel/analytics/react';
 import { ThemeProvider, CssBaseline } from '@mui/material';
 import { createTheme } from '@mui/material/styles';
 import { AuthProvider } from './context/AuthContext';
@@ -10,6 +9,7 @@ import { FONT_MONO } from './theme/tokens';
 import MainLayout from './components/layout/MainLayout';
 import PrivateRoute from './components/PrivateRoute';
 import AnalyticsTracker from './components/AnalyticsTracker';
+import CookieConsentProvider from './components/common/CookieConsentProvider';
 
 import LandingPage from './pages/LandingPage';
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -26,6 +26,7 @@ const Templates = lazy(() => import('./pages/Templates'));
 const Settings = lazy(() => import('./pages/Settings'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const LegalPage = lazy(() => import('./pages/LegalPage'));
 
 function RouteFallback() {
   return (
@@ -82,35 +83,39 @@ function App() {
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <Router>
-          <AnalyticsTracker />
-          <AuthProvider>
-            <Suspense fallback={<RouteFallback />}>
-              <Routes>
-                <Route path="/" element={<LandingPage />} />
+          <CookieConsentProvider>
+            <AnalyticsTracker />
+            <AuthProvider>
+              <Suspense fallback={<RouteFallback />}>
+                <Routes>
+                  <Route path="/" element={<LandingPage />} />
 
-                <Route element={<MainLayout />}>
-                  <Route path="/templates" element={<Templates />} />
-                  <Route path="/share/:token" element={<SharedProject />} />
-                  <Route path="/login" element={<Login />} />
-                  <Route path="/signup" element={<Signup />} />
-                  <Route path="/verify-email" element={<VerifyEmail />} />
-                  <Route path="/auth/success" element={<AuthSuccess />} />
-                  <Route path="/forgot-password" element={<ForgotPassword />} />
-                  <Route path="/reset-password/:resetToken" element={<ResetPassword />} />
+                  <Route element={<MainLayout />}>
+                    <Route path="/templates" element={<Templates />} />
+                    <Route path="/share/:token" element={<SharedProject />} />
+                    <Route path="/terms-of-service" element={<LegalPage docKey="terms-of-service" />} />
+                    <Route path="/terms-and-conditions" element={<LegalPage docKey="terms-and-conditions" />} />
+                    <Route path="/privacy-policy" element={<LegalPage docKey="privacy-policy" />} />
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/signup" element={<Signup />} />
+                    <Route path="/verify-email" element={<VerifyEmail />} />
+                    <Route path="/auth/success" element={<AuthSuccess />} />
+                    <Route path="/forgot-password" element={<ForgotPassword />} />
+                    <Route path="/reset-password/:resetToken" element={<ResetPassword />} />
 
-                  <Route element={<PrivateRoute />}>
-                    <Route path="/dashboard" element={<Dashboard />} />
-                    <Route path="/create" element={<CreateProject />} />
-                    <Route path="/profile" element={<Profile />} />
-                    <Route path="/project/:id" element={<ProjectViewer />} />
-                    <Route path="/project/:id/edit" element={<EditProject />} />
-                    <Route path="/settings" element={<Settings />} />
+                    <Route element={<PrivateRoute />}>
+                      <Route path="/dashboard" element={<Dashboard />} />
+                      <Route path="/create" element={<CreateProject />} />
+                      <Route path="/profile" element={<Profile />} />
+                      <Route path="/project/:id" element={<ProjectViewer />} />
+                      <Route path="/project/:id/edit" element={<EditProject />} />
+                      <Route path="/settings" element={<Settings />} />
+                    </Route>
                   </Route>
-                </Route>
-              </Routes>
-            </Suspense>
-          </AuthProvider>
-          <Analytics />
+                </Routes>
+              </Suspense>
+            </AuthProvider>
+          </CookieConsentProvider>
         </Router>
       </ThemeProvider>
     </ColorModeContext.Provider>

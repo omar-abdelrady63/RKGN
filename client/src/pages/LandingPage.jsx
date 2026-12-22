@@ -12,6 +12,7 @@ import {
 import { ArrowRight, Menu as MenuIcon, X, Sun, Moon } from 'lucide-react';
 import AuthContext from '../context/AuthContext';
 import ColorModeContext from '../context/ColorModeContext';
+import CookieConsentContext from '../context/CookieConsentContext';
 import SEO from '../components/SEO';
 import BrandMark from '../components/common/BrandMark';
 import LandingWorkbench from '../components/landing/LandingWorkbench';
@@ -52,6 +53,7 @@ const PIPELINE_STEPS = [
 export default function LandingPage() {
   const { isAuthenticated } = useContext(AuthContext);
   const { mode, toggleColorMode } = useContext(ColorModeContext);
+  const { openPreferences } = useContext(CookieConsentContext);
   const theme = useTheme();
   const t = theme.palette.rkgn;
 
@@ -672,7 +674,12 @@ export default function LandingPage() {
         }}
       >
         <BrandMark size={18} showTag color={t.textPrimary} />
-        <Stack direction="row" spacing={3} sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem' }}>
+        <Stack
+          direction="row"
+          flexWrap="wrap"
+          useFlexGap
+          sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', gap: { xs: 2, sm: 3 }, alignItems: 'center' }}
+        >
           <Typography
             component={Link}
             to="/templates"
@@ -680,6 +687,45 @@ export default function LandingPage() {
           >
             Templates
           </Typography>
+          <Typography
+            component={Link}
+            to="/terms-of-service"
+            sx={{ color: t.textSecondary, textDecoration: 'none', '&:hover': { color: t.textPrimary } }}
+          >
+            Terms of Service
+          </Typography>
+          <Typography
+            component={Link}
+            to="/terms-and-conditions"
+            sx={{ color: t.textSecondary, textDecoration: 'none', '&:hover': { color: t.textPrimary } }}
+          >
+            Terms &amp; Conditions
+          </Typography>
+          <Typography
+            component={Link}
+            to="/privacy-policy"
+            sx={{ color: t.textSecondary, textDecoration: 'none', '&:hover': { color: t.textPrimary } }}
+          >
+            Privacy Policy
+          </Typography>
+          <Box
+            component="button"
+            type="button"
+            onClick={openPreferences}
+            sx={{
+              appearance: 'none',
+              border: 'none',
+              background: 'none',
+              p: 0,
+              fontFamily: 'inherit',
+              fontSize: 'inherit',
+              color: t.textSecondary,
+              cursor: 'pointer',
+              '&:hover': { color: t.textPrimary },
+            }}
+          >
+            Cookie preferences
+          </Box>
           <Typography
             component="a"
             href="https://github.com/omar-abdelrady63/RKGN"

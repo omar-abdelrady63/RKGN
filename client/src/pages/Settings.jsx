@@ -1,4 +1,5 @@
 import { useState, useContext, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Box,
   Typography,
@@ -11,11 +12,13 @@ import {
   CircularProgress,
   useTheme,
 } from '@mui/material';
-import { Save, Sun, Moon, Unlink, KeyRound, Sparkles } from 'lucide-react';
+import { Save, Sun, Moon, Unlink, KeyRound, Sparkles, Cookie } from 'lucide-react';
 import ColorModeContext from '../context/ColorModeContext';
+import CookieConsentContext from '../context/CookieConsentContext';
 import SEO from '../components/SEO';
 import { GitHubMark } from '../components/common/BrandIcons';
 import GitHubTokenGuide from '../components/common/GitHubTokenGuide';
+import { LEGAL_LINKS } from '../data/legalDocuments';
 import {
   getGitHubStatus,
   saveGitHubToken,
@@ -37,6 +40,7 @@ export default function Settings() {
   const [aiUsage, setAiUsage] = useState(null);
 
   const { mode, toggleColorMode } = useContext(ColorModeContext);
+  const { consent, hasDecision, openPreferences } = useContext(CookieConsentContext);
   const theme = useTheme();
   const t = theme.palette.rkgn;
 
@@ -373,6 +377,91 @@ export default function Settings() {
             >
               {mode === 'dark' ? 'Switch to light' : 'Switch to dark'}
             </Button>
+          </Box>
+        </Box>
+
+        {/* Privacy & Cookies */}
+        <Box sx={{ border: `1px solid ${t.borderDefault}`, backgroundColor: t.bgSurface }}>
+          <Box
+            sx={{
+              px: 3,
+              py: 1.25,
+              borderBottom: `1px solid ${t.borderDefault}`,
+              backgroundColor: t.bgCanvas,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Cookie size={14} strokeWidth={1.7} color={t.textMuted} />
+              <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.7rem', letterSpacing: '0.07em', color: t.textMuted }}>
+                PRIVACY &amp; COOKIES
+              </Typography>
+            </Box>
+            <Typography
+              sx={{
+                fontFamily: FONT_MONO,
+                fontSize: '0.7rem',
+                color: consent?.analytics ? t.positive : t.textMuted,
+              }}
+            >
+              {!hasDecision ? 'Not set' : consent?.analytics ? 'Analytics enabled' : 'Essential only'}
+            </Typography>
+          </Box>
+
+          <Box
+            sx={{
+              px: 3,
+              py: 2.25,
+              borderBottom: `1px solid ${t.borderSubtle}`,
+              display: 'flex',
+              alignItems: { xs: 'flex-start', sm: 'center' },
+              justifyContent: 'space-between',
+              flexDirection: { xs: 'column', sm: 'row' },
+              gap: 2,
+            }}
+          >
+            <Box>
+              <Typography sx={{ fontSize: '0.9rem', fontWeight: 500, color: t.textPrimary }}>
+                Cookie consent
+              </Typography>
+              <Typography sx={{ fontSize: '0.82rem', color: t.textSecondary }}>
+                Review strictly necessary cookies and toggle optional Google &amp; Vercel Analytics telemetry.
+              </Typography>
+            </Box>
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={openPreferences}
+              startIcon={<Cookie size={14} strokeWidth={1.7} />}
+              sx={{ flexShrink: 0 }}
+            >
+              Manage cookies
+            </Button>
+          </Box>
+
+          <Box
+            sx={{
+              px: 3,
+              py: 1.5,
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 2.5,
+              fontFamily: FONT_MONO,
+              fontSize: '0.72rem',
+            }}
+          >
+            {LEGAL_LINKS.map((item) => (
+              <Box
+                key={item.key}
+                component={Link}
+                to={item.path}
+                sx={{ color: t.textSecondary, textDecoration: 'none', '&:hover': { color: t.textPrimary } }}
+              >
+                {item.label}
+              </Box>
+            ))}
           </Box>
         </Box>
 

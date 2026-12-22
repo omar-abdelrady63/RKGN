@@ -1,16 +1,50 @@
-import ReactGA from "react-ga4";
+import ReactGA from 'react-ga4';
+import { clearAnalyticsCookies } from './cookieConsent';
 
-const initializeAnalytics = () => {
-    const measurementId = import.meta.env.VITE_GOOGLE_ANALYTICS_ID;
-    if (measurementId) {
-        ReactGA.initialize(measurementId);
-    } else {
-        console.warn("Google Analytics Measurement ID is missing.");
-    }
+const DEFAULT_MEASUREMENT_ID = 'G-X5MCCED40Q';
+
+let initialized = false;
+let enabled = false;
+
+const getMeasurementId = () => import.meta.env.VITE_GOOGLE_ANALYTICS_ID || DEFAULT_MEASUREMENT_ID;
+
+const enableAnalytics = () => {
+  const measurementId = getMeasurementId();
+  if (!measurementId) {
+    enabled = false;
+    return false;
+  }
+
+  if (typeof window !== 'undefined') {
+    window[`ga-disable-${measurementId}`] = false;
+  }
+
+  if (!initialized) {
+    ReactGA.initialize(measurementId);
+    initialized = true;
+  }
+
+  enabled = true;
+  return true;
+};
+
+const disableAnalytics = () => {
+  enabled = false;
+  const measurementId = getMeasurementId();
+  if (measurementId && typeof window !== 'undefined') {
+    window[`ga-disable-${measurementId}`] = true;
+  }
+  clearAnalyticsCookies();
 };
 
 const trackPageView = (path) => {
-    ReactGA.send({ hitType: "pageview", page: path });
+  if (!enabled || !initialized) return;
+  ReactGA.send({ hitType: 'pageview', page: path });
 };
 
-export default { initializeAnalytics, trackPageView };
+export default {
+  initializeAnalytics: enableAnalytics,
+  enableAnalytics,
+  disableAnalytics,
+  trackPageView,
+};

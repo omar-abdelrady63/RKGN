@@ -154,6 +154,39 @@ export default function Signup() {
             </Button>
           </Stack>
 
+          <Typography
+            variant="caption"
+            align="center"
+            display="block"
+            sx={{ color: t.textMuted, lineHeight: 1.55, mb: 2 }}
+          >
+            By creating an account, you agree to our{' '}
+            <Box
+              component={Link}
+              to="/terms-of-service"
+              sx={{ color: t.textSecondary, textDecoration: 'underline', '&:hover': { color: t.textPrimary } }}
+            >
+              Terms of Service
+            </Box>
+            ,{' '}
+            <Box
+              component={Link}
+              to="/terms-and-conditions"
+              sx={{ color: t.textSecondary, textDecoration: 'underline', '&:hover': { color: t.textPrimary } }}
+            >
+              Terms &amp; Conditions
+            </Box>
+            , and{' '}
+            <Box
+              component={Link}
+              to="/privacy-policy"
+              sx={{ color: t.textSecondary, textDecoration: 'underline', '&:hover': { color: t.textPrimary } }}
+            >
+              Privacy Policy
+            </Box>
+            .
+          </Typography>
+
           <Typography variant="body2" align="center" sx={{ color: t.textSecondary }}>
             Already have an account?{' '}
             <Box
