@@ -34,6 +34,7 @@ const STACK_WAVELENGTH = {
   nest: 'crimson',
   typescript: 'crimson',
   django: 'emerald',
+  fastapi: 'emerald',
   python: 'emerald',
   spring_boot: 'amber',
   java: 'amber',
@@ -41,6 +42,8 @@ const STACK_WAVELENGTH = {
   php: 'orange',
   aspnet: 'indigo',
   csharp: 'indigo',
+  axum: 'orange',
+  rust: 'orange',
 };
 
 export const getStackColor = (frameworkOrLang, mode = 'dark') => {

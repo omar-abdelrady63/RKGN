@@ -35,11 +35,11 @@ export default function TechStackStep({ formData, setFormData }) {
         }}
       >
         {STACK_CATALOG.map((stack) => {
-          const isSelected = formData.language === stack.language;
+          const isSelected = formData.framework === stack.framework;
           const lineColor = getStackColor(stack.framework, mode);
           return (
             <Box
-              key={stack.language}
+              key={stack.framework}
               component="button"
               type="button"
               onClick={() => handleSelectStack(stack)}
@@ -125,6 +125,33 @@ export default function TechStackStep({ formData, setFormData }) {
             </Box>
           );
         })}
+      </Box>
+
+      <Box
+        sx={{
+          mt: 2.5,
+          p: 2,
+          border: `1px solid ${t.borderDefault}`,
+          backgroundColor: t.bgBase,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 2,
+        }}
+      >
+        <Box>
+          <Typography sx={{ fontSize: '0.875rem', fontWeight: 600, color: t.textPrimary }}>
+            Include JWT Authentication
+          </Typography>
+          <Typography sx={{ fontSize: '0.8rem', color: t.textSecondary }}>
+            Adds register, login, and /me endpoints with password hashing and protects generated CRUD routes with Bearer tokens.
+          </Typography>
+        </Box>
+        <Switch
+          checked={Boolean(formData.includeAuth)}
+          onChange={(e) => setFormData({ ...formData, includeAuth: e.target.checked })}
+          inputProps={{ 'aria-label': 'Include JWT Authentication' }}
+        />
       </Box>
 
       {formData.framework === 'django' && (

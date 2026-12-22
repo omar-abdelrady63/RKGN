@@ -1,0 +1,23 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    app_name: str = <%- JSON.stringify(projectName) %>
+    debug: bool = False
+<% if (dbType === 'mongodb') { -%>
+    mongodb_uri: str = "mongodb://localhost:27017"
+    db_name: str = <%- JSON.stringify(dbName) %>
+<% } else if (dbType === 'postgresql') { -%>
+    database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/<%= dbName %>"
+<% } else { -%>
+    database_url: str = "mysql+aiomysql://root:@localhost:3306/<%= dbName %>"
+<% } -%>
+<% if (includeAuth) { -%>
+    jwt_secret: str = "dev-insecure-secret-change-me"
+    jwt_expire_minutes: int = 60
+<% } -%>
+
+
+settings = Settings()

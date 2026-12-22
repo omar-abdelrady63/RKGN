@@ -58,6 +58,11 @@ export default function ReviewStep({ formData }) {
           tokens={t}
         />
         <ManifestField label="DATABASE" value={`${dbMeta.label} (${dbMeta.engine})`} tokens={t} />
+        <ManifestField
+          label="AUTHENTICATION"
+          value={formData.includeAuth ? 'JWT Bearer (Register, Login, Protected CRUD)' : 'None (Open API)'}
+          tokens={t}
+        />
         <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
           <ManifestField label="DESCRIPTION" value={formData.description || 'No description provided.'} tokens={t} />
         </Box>

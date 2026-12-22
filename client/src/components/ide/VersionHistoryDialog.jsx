@@ -41,6 +41,9 @@ const computeConfigDiff = (current, snapshot) => {
     const curDb = getDatabaseMeta(current.database?.type).label;
     diffs.push(`Database: ${snapDb} -> ${curDb}`);
   }
+  if (Boolean(current.includeAuth) !== Boolean(snapshot.includeAuth)) {
+    diffs.push(`Auth: ${snapshot.includeAuth ? 'JWT' : 'Off'} -> ${current.includeAuth ? 'JWT' : 'Off'}`);
+  }
   if ((current.description || '') !== (snapshot.description || '')) {
     diffs.push('Description modified');
   }

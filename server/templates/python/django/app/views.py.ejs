@@ -1,0 +1,265 @@
+<% if (useDRF) { -%>
+from rest_framework import status, viewsets
+from rest_framework.decorators import api_view<% if (includeAuth) { %>, permission_classes<% } %>
+<% if (includeAuth) { -%>
+from django.contrib.auth.hashers import check_password, make_password
+from rest_framework.permissions import AllowAny, IsAuthenticated
+<% } -%>
+from rest_framework.response import Response
+<%
+const modelImports = crudModels.map((m) => m.pascalName);
+if (includeAuth) modelImports.unshift('AuthAccount');
+-%>
+<% if (modelImports.length > 0) { -%>
+from .models import <%- modelImports.join(', ') %>
+<% } -%>
+<% if (crudModels.length > 0) { -%>
+from .serializers import <%- crudModels.map((m) => `${m.pascalName}Serializer`).join(', ') %>
+<% } -%>
+<% if (includeAuth) { -%>
+from .auth import create_access_token
+<% } -%>
+
+
+@api_view(["GET"])
+<% if (includeAuth) { -%>
+@permission_classes([AllowAny])
+<% } -%>
+def health(request):
+    return Response({"status": "ok", "service": <%- JSON.stringify(projectSlug) %>})
+<% if (includeAuth) { -%>
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def auth_register(request):
+    email = str(request.data.get("email", "")).strip().lower()
+    password = str(request.data.get("password", ""))
+    name = str(request.data.get("name", "")).strip()
+
+    if not email or "@" not in email:
+        return Response({"message": "A valid email is required"}, status=status.HTTP_400_BAD_REQUEST)
+    if len(password) < 8:
+        return Response({"message": "Password must be at least 8 characters"}, status=status.HTTP_400_BAD_REQUEST)
+    if AuthAccount.objects.filter(email=email).exists():
+        return Response({"message": "An account with this email already exists"}, status=status.HTTP_409_CONFLICT)
+
+    account = AuthAccount.objects.create(
+        email=email,
+        name=name,
+        password_hash=make_password(password),
+    )
+    return Response(
+        {
+            "access_token": create_access_token(account),
+            "token_type": "bearer",
+            "user": {"id": str(account.pk), "email": account.email, "name": account.name},
+        },
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def auth_login(request):
+    email = str(request.data.get("email", "")).strip().lower()
+    password = str(request.data.get("password", ""))
+    account = AuthAccount.objects.filter(email=email).first()
+    if not account or not check_password(password, account.password_hash):
+        return Response({"message": "Invalid email or password"}, status=status.HTTP_401_UNAUTHORIZED)
+
+    return Response(
+        {
+            "access_token": create_access_token(account),
+            "token_type": "bearer",
+            "user": {"id": str(account.pk), "email": account.email, "name": account.name},
+        }
+    )
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def auth_me(request):
+    user = request.user
+    return Response({"id": user.id, "email": user.email, "name": user.name})
+<% } -%>
+<% crudModels.forEach((model) => { -%>
+
+
+class <%= model.pascalName %>ViewSet(viewsets.ModelViewSet):
+    queryset = <%= model.pascalName %>.objects.all()
+    serializer_class = <%= model.pascalName %>Serializer
+<% if (includeAuth) { -%>
+    permission_classes = [IsAuthenticated]
+<% } -%>
+<% }); -%>
+<% } else { -%>
+import json
+from datetime import datetime
+<% if (includeAuth) { -%>
+from django.contrib.auth.hashers import check_password, make_password
+<% } -%>
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods
+<%
+const modelImports = crudModels.map((m) => m.pascalName);
+if (includeAuth) modelImports.unshift('AuthAccount');
+-%>
+<% if (modelImports.length > 0) { -%>
+from .models import <%- modelImports.join(', ') %>
+<% } -%>
+<% if (includeAuth) { -%>
+from .auth import create_access_token, jwt_required
+<% } -%>
+
+
+def _serialize_value(value):
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if value is None or isinstance(value, (str, int, float, bool, list, dict)):
+        return value
+    return str(value)
+
+
+def _serialize_instance(instance, fields):
+    data = {"id": str(instance.pk)}
+    for field in fields:
+        data[field] = _serialize_value(getattr(instance, field))
+    return data
+
+
+def _parse_json_body(request):
+    try:
+        return json.loads(request.body.decode("utf-8") or "{}"), None
+    except (ValueError, UnicodeDecodeError):
+        return None, JsonResponse({"message": "Invalid JSON body"}, status=400)
+
+
+@require_http_methods(["GET"])
+def health(request):
+    return JsonResponse({"status": "ok", "service": <%- JSON.stringify(projectSlug) %>})
+<% if (includeAuth) { -%>
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def auth_register(request):
+    payload, error = _parse_json_body(request)
+    if error:
+        return error
+    email = str(payload.get("email", "")).strip().lower()
+    password = str(payload.get("password", ""))
+    name = str(payload.get("name", "")).strip()
+
+    if not email or "@" not in email:
+        return JsonResponse({"message": "A valid email is required"}, status=400)
+    if len(password) < 8:
+        return JsonResponse({"message": "Password must be at least 8 characters"}, status=400)
+    if AuthAccount.objects.filter(email=email).exists():
+        return JsonResponse({"message": "An account with this email already exists"}, status=409)
+
+    account = AuthAccount.objects.create(
+        email=email,
+        name=name,
+        password_hash=make_password(password),
+    )
+    return JsonResponse(
+        {
+            "access_token": create_access_token(account),
+            "token_type": "bearer",
+            "user": {"id": str(account.pk), "email": account.email, "name": account.name},
+        },
+        status=201,
+    )
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def auth_login(request):
+    payload, error = _parse_json_body(request)
+    if error:
+        return error
+    email = str(payload.get("email", "")).strip().lower()
+    password = str(payload.get("password", ""))
+    account = AuthAccount.objects.filter(email=email).first()
+    if not account or not check_password(password, account.password_hash):
+        return JsonResponse({"message": "Invalid email or password"}, status=401)
+
+    return JsonResponse(
+        {
+            "access_token": create_access_token(account),
+            "token_type": "bearer",
+            "user": {"id": str(account.pk), "email": account.email, "name": account.name},
+        }
+    )
+
+
+@require_http_methods(["GET"])
+@jwt_required
+def auth_me(request):
+    account = request.auth_account
+    return JsonResponse({"id": str(account.pk), "email": account.email, "name": account.name})
+<% } -%>
+<% crudModels.forEach((model) => {
+  const fieldList = model.fields.map((f) => JSON.stringify(f.snakeName)).join(', ');
+  const existingNames = new Set(model.fields.map((f) => f.snakeName));
+  const outFields = [...model.fields.map((f) => f.snakeName)];
+  if (!existingNames.has('created_at')) outFields.push('created_at');
+  if (!existingNames.has('updated_at')) outFields.push('updated_at');
+  const outFieldList = outFields.map((f) => JSON.stringify(f)).join(', ');
+-%>
+
+
+<%= model.screamingName %>_ALLOWED_FIELDS = (<%- fieldList %><% if (model.fields.length === 1) { %>,<% } %>)
+<%= model.screamingName %>_RESPONSE_FIELDS = (<%- outFieldList %><% if (outFields.length === 1) { %>,<% } %>)
+
+
+@csrf_exempt
+@require_http_methods(["GET", "POST"])
+<% if (includeAuth) { -%>
+@jwt_required
+<% } -%>
+def <%= model.snakeName %>_list(request):
+    if request.method == "GET":
+        items = [
+            _serialize_instance(item, <%= model.screamingName %>_RESPONSE_FIELDS)
+            for item in <%= model.pascalName %>.objects.all()
+        ]
+        return JsonResponse(items, safe=False)
+
+    payload, error = _parse_json_body(request)
+    if error:
+        return error
+
+    filtered = {k: v for k, v in payload.items() if k in <%= model.screamingName %>_ALLOWED_FIELDS}
+    item = <%= model.pascalName %>.objects.create(**filtered)
+    return JsonResponse(_serialize_instance(item, <%= model.screamingName %>_RESPONSE_FIELDS), status=201)
+
+
+@csrf_exempt
+@require_http_methods(["GET", "PUT", "PATCH", "DELETE"])
+<% if (includeAuth) { -%>
+@jwt_required
+<% } -%>
+def <%= model.snakeName %>_detail(request, pk):
+    item = get_object_or_404(<%= model.pascalName %>, pk=pk)
+
+    if request.method == "GET":
+        return JsonResponse(_serialize_instance(item, <%= model.screamingName %>_RESPONSE_FIELDS))
+
+    if request.method in ("PUT", "PATCH"):
+        payload, error = _parse_json_body(request)
+        if error:
+            return error
+        for key, value in payload.items():
+            if key in <%= model.screamingName %>_ALLOWED_FIELDS:
+                setattr(item, key, value)
+        item.save()
+        return JsonResponse(_serialize_instance(item, <%= model.screamingName %>_RESPONSE_FIELDS))
+
+    item.delete()
+    return HttpResponse(status=204)
+<% }); -%>
+<% } -%>

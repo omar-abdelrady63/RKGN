@@ -1,0 +1,160 @@
+<%
+const needsList = model.fields.some((f) => f.type === 'Array');
+const needsMap = model.fields.some((f) => f.type === 'Object');
+const needsJsonType = dbType !== 'mongodb' && (needsList || needsMap);
+const existingCamel = new Set(model.fields.map((f) => f.camelName));
+-%>
+package com.example.<%= packageName %>.model;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import java.time.Instant;
+<% if (needsList) { -%>
+import java.util.List;
+<% } -%>
+<% if (needsMap) { -%>
+import java.util.Map;
+<% } -%>
+<% if (dbType === 'mongodb') { -%>
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+<% } else { -%>
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+<% if (needsJsonType) { -%>
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+<% } -%>
+<% } -%>
+
+<% if (dbType === 'mongodb') { -%>
+@Document(collection = "<%= model.pluralSnake %>")
+<% } else { -%>
+@Entity
+@Table(name = "<%= model.pluralSnake %>")
+<% } -%>
+public class <%= model.pascalName %> {
+
+<% if (dbType === 'mongodb') { -%>
+    @Id
+    private String id;
+<% } else { -%>
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+<% } -%>
+
+<% model.fields.forEach((field) => {
+  const javaType = getJavaType(field.type);
+  const defaultVal = formatJavaDefault(field);
+  const colOpts = [`name = "${field.snakeName}"`];
+  if (field.required) colOpts.push('nullable = false');
+  if (field.unique) colOpts.push('unique = true');
+-%>
+<% if (field.required && (field.type === 'String' || field.type === 'ObjectId')) { -%>
+    @NotBlank(message = "<%= field.camelName %> is required")
+<% } else if (field.required) { -%>
+    @NotNull(message = "<%= field.camelName %> is required")
+<% } -%>
+<% if (dbType === 'mongodb') { -%>
+<% if (field.unique) { -%>
+    @Indexed(unique = true)
+<% } -%>
+<% } else { -%>
+<% if (field.type === 'Array' || field.type === 'Object') { -%>
+    @JdbcTypeCode(SqlTypes.JSON)
+<% } -%>
+    @Column(<%- colOpts.join(', ') %>)
+<% } -%>
+    private <%- javaType %> <%= field.camelName %><%- defaultVal !== null ? ` = ${defaultVal}` : '' %>;
+
+<% }); -%>
+<% if (!existingCamel.has('createdAt')) { -%>
+<% if (dbType === 'mongodb') { -%>
+    @CreatedDate
+<% } else { -%>
+    @Column(name = "created_at", nullable = false, updatable = false)
+<% } -%>
+    private Instant createdAt;
+
+<% } -%>
+<% if (!existingCamel.has('updatedAt')) { -%>
+<% if (dbType === 'mongodb') { -%>
+    @LastModifiedDate
+<% } else { -%>
+    @Column(name = "updated_at", nullable = false)
+<% } -%>
+    private Instant updatedAt;
+
+<% } -%>
+    public <%= model.pascalName %>() {}
+
+<% if (dbType !== 'mongodb' && (!existingCamel.has('createdAt') || !existingCamel.has('updatedAt'))) { -%>
+    @PrePersist
+    protected void onCreate() {
+        Instant now = Instant.now();
+<% if (!existingCamel.has('createdAt')) { -%>
+        this.createdAt = now;
+<% } -%>
+<% if (!existingCamel.has('updatedAt')) { -%>
+        this.updatedAt = now;
+<% } -%>
+    }
+
+<% if (!existingCamel.has('updatedAt')) { -%>
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = Instant.now();
+    }
+
+<% } -%>
+<% } -%>
+    public <%= dbType === 'mongodb' ? 'String' : 'Long' %> getId() {
+        return id;
+    }
+
+    public void setId(<%= dbType === 'mongodb' ? 'String' : 'Long' %> id) {
+        this.id = id;
+    }
+<% model.fields.forEach((field) => {
+  const javaType = getJavaType(field.type);
+-%>
+
+    public <%- javaType %> get<%= field.pascalName %>() {
+        return <%= field.camelName %>;
+    }
+
+    public void set<%= field.pascalName %>(<%- javaType %> <%= field.camelName %>) {
+        this.<%= field.camelName %> = <%= field.camelName %>;
+    }
+<% }); -%>
+<% if (!existingCamel.has('createdAt')) { -%>
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+<% } -%>
+<% if (!existingCamel.has('updatedAt')) { -%>
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(Instant updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+<% } -%>
+}

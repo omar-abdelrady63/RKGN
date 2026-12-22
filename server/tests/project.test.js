@@ -140,6 +140,24 @@ describe('Projects and generation API', () => {
         expect(res.body.message).toBeTruthy();
     });
 
+    test('supports fastapi, axum, and opt-in includeAuth defaulting to false', async () => {
+        const fastapi = await request(app)
+            .post('/api/projects')
+            .set('x-auth-token', ownerToken)
+            .send({ projectName: 'ML API', language: 'python', framework: 'fastapi', includeAuth: true });
+        expect(fastapi.status).toBe(201);
+        expect(fastapi.body.framework).toBe('fastapi');
+        expect(fastapi.body.includeAuth).toBe(true);
+
+        const axum = await request(app)
+            .post('/api/projects')
+            .set('x-auth-token', ownerToken)
+            .send({ projectName: 'Edge API', language: 'rust', framework: 'axum' });
+        expect(axum.status).toBe(201);
+        expect(axum.body.framework).toBe('axum');
+        expect(axum.body.includeAuth).toBe(false);
+    });
+
     test('returns 400 for malformed project IDs', async () => {
         const res = await request(app)
             .get('/api/projects/not-an-id')

@@ -1,0 +1,85 @@
+import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+<% if (dbType === 'mongodb') { -%>
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { AuthAccount, AuthAccountDocument } from './schemas/auth-account.schema';
+<% } else { -%>
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { AuthAccount } from './entities/auth-account.entity';
+<% } -%>
+import * as bcrypt from 'bcryptjs';
+import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
+
+@Injectable()
+export class AuthService {
+  constructor(
+<% if (dbType === 'mongodb') { -%>
+    @InjectModel(AuthAccount.name)
+    private readonly accountModel: Model<AuthAccountDocument>,
+<% } else { -%>
+    @InjectRepository(AuthAccount)
+    private readonly accountRepository: Repository<AuthAccount>,
+<% } -%>
+    private readonly jwtService: JwtService,
+  ) {}
+
+  async register(dto: RegisterDto) {
+    const email = dto.email.trim().toLowerCase();
+<% if (dbType === 'mongodb') { -%>
+    const existing = await this.accountModel.findOne({ email }).exec();
+<% } else { -%>
+    const existing = await this.accountRepository.findOneBy({ email });
+<% } -%>
+    if (existing) {
+      throw new ConflictException('An account with this email already exists');
+    }
+
+    const passwordHash = await bcrypt.hash(dto.password, 12);
+<% if (dbType === 'mongodb') { -%>
+    const account = await this.accountModel.create({ email, name: dto.name ?? '', passwordHash });
+    const id = String(account._id);
+<% } else { -%>
+    const account = await this.accountRepository.save(
+      this.accountRepository.create({ email, name: dto.name ?? '', passwordHash }),
+    );
+    const id = String(account.id);
+<% } -%>
+    const token = await this.jwtService.signAsync({ sub: id, email: account.email });
+    return { token, user: { id, email: account.email, name: account.name } };
+  }
+
+  async login(dto: LoginDto) {
+    const email = dto.email.trim().toLowerCase();
+<% if (dbType === 'mongodb') { -%>
+    const account = await this.accountModel.findOne({ email }).exec();
+<% } else { -%>
+    const account = await this.accountRepository.findOneBy({ email });
+<% } -%>
+    if (!account || !(await bcrypt.compare(dto.password, account.passwordHash))) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+
+<% if (dbType === 'mongodb') { -%>
+    const id = String(account._id);
+<% } else { -%>
+    const id = String(account.id);
+<% } -%>
+    const token = await this.jwtService.signAsync({ sub: id, email: account.email });
+    return { token, user: { id, email: account.email, name: account.name } };
+  }
+
+  async me(id: string) {
+<% if (dbType === 'mongodb') { -%>
+    const account = await this.accountModel.findById(id).exec();
+<% } else { -%>
+    const account = await this.accountRepository.findOneBy({ id: Number(id) });
+<% } -%>
+    if (!account) {
+      throw new NotFoundException('Account not found');
+    }
+    return { id, email: account.email, name: account.name };
+  }
+}

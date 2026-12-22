@@ -1,0 +1,80 @@
+from datetime import UTC, datetime, timedelta
+import jwt
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pwdlib import PasswordHash
+from app.config import settings
+<% if (dbType === 'mongodb') { -%>
+from bson import ObjectId
+from bson.errors import InvalidId
+from app.database import get_db
+from app.models import AUTH_ACCOUNTS_COLLECTION, serialize_doc
+<% } else { -%>
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.database import get_db
+from app.models import AuthAccount
+<% } -%>
+
+password_hash = PasswordHash.recommended()
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def hash_password(plain_password: str) -> str:
+    return password_hash.hash(plain_password)
+
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    return password_hash.verify(plain_password, hashed_password)
+
+
+def create_access_token(subject: str, email: str) -> str:
+    now = datetime.now(UTC)
+    payload = {
+        "sub": subject,
+        "email": email,
+        "iat": now,
+        "exp": now + timedelta(minutes=settings.jwt_expire_minutes),
+    }
+    return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
+
+
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+<% if (dbType !== 'mongodb') { -%>
+    db: AsyncSession = Depends(get_db),
+<% } -%>
+) -> dict:
+    unauthorized = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise unauthorized
+
+    try:
+        payload = jwt.decode(credentials.credentials, settings.jwt_secret, algorithms=["HS256"])
+        sub = payload.get("sub")
+        if not sub:
+            raise unauthorized
+    except jwt.PyJWTError as exc:
+        raise unauthorized from exc
+
+<% if (dbType === 'mongodb') { -%>
+    try:
+        oid = ObjectId(str(sub))
+    except InvalidId as exc:
+        raise unauthorized from exc
+    doc = await get_db()[AUTH_ACCOUNTS_COLLECTION].find_one({"_id": oid})
+    if not doc:
+        raise unauthorized
+    account = serialize_doc(doc)
+    return {"id": account["id"], "email": account["email"], "name": account.get("name", "")}
+<% } else { -%>
+    result = await db.execute(select(AuthAccount).where(AuthAccount.id == int(sub)))
+    account = result.scalar_one_or_none()
+    if not account:
+        raise unauthorized
+    return {"id": str(account.id), "email": account.email, "name": account.name}
+<% } -%>

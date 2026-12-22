@@ -1,0 +1,38 @@
+using System.Security.Claims;
+using System.Text;
+using <%= namespace %>.Models;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+namespace <%= namespace %>.Services;
+
+public class JwtTokenService(IConfiguration configuration)
+{
+    private readonly JsonWebTokenHandler _handler = new();
+
+    public string CreateToken(AuthAccount account)
+    {
+        var key = configuration["Jwt:Key"]
+            ?? throw new InvalidOperationException("Configuration 'Jwt:Key' is missing.");
+        var issuer = configuration["Jwt:Issuer"];
+        var audience = configuration["Jwt:Audience"];
+        var expireMinutes = configuration.GetValue("Jwt:ExpireMinutes", 10080);
+
+        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key));
+        var descriptor = new SecurityTokenDescriptor
+        {
+            Issuer = issuer,
+            Audience = audience,
+            Subject = new ClaimsIdentity(
+            [
+                new Claim(JwtRegisteredClaimNames.Sub, Convert.ToString(account.Id) ?? string.Empty),
+                new Claim(JwtRegisteredClaimNames.Email, account.Email),
+                new Claim(ClaimTypes.NameIdentifier, Convert.ToString(account.Id) ?? string.Empty),
+            ]),
+            Expires = DateTime.UtcNow.AddMinutes(expireMinutes),
+            SigningCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256),
+        };
+
+        return _handler.CreateToken(descriptor);
+    }
+}

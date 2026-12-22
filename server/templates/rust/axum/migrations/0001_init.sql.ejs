@@ -1,0 +1,48 @@
+<% if (includeAuth) { -%>
+<% if (dbType === 'postgresql') { -%>
+CREATE TABLE IF NOT EXISTS auth_accounts (
+    id BIGSERIAL PRIMARY KEY,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    name VARCHAR(255) NOT NULL DEFAULT '',
+    password_hash VARCHAR(255) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+<% } else { -%>
+CREATE TABLE IF NOT EXISTS auth_accounts (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    name VARCHAR(255) NOT NULL DEFAULT '',
+    password_hash VARCHAR(255) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+<% } -%>
+<% } -%>
+<% models.forEach((model) => {
+  const existingSnake = new Set(model.fields.map((f) => f.snakeName));
+-%>
+CREATE TABLE IF NOT EXISTS <%= model.pluralSnake %> (
+<% if (dbType === 'postgresql') { -%>
+    id BIGSERIAL PRIMARY KEY,
+<% } else { -%>
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+<% } -%>
+<% model.fields.forEach((field) => {
+  const parts = [`${field.snakeName} ${getSqlColumnType(field.type)}`];
+  if (field.required) parts.push('NOT NULL');
+  if (field.unique) parts.push('UNIQUE');
+-%>
+    <%- parts.join(' ') %>,
+<% }); -%>
+<% if (!existingSnake.has('created_at')) { -%>
+    created_at <%- dbType === 'postgresql' ? 'TIMESTAMPTZ NOT NULL DEFAULT NOW()' : 'DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP' %>,
+<% } -%>
+<% if (!existingSnake.has('updated_at')) { -%>
+    updated_at <%- dbType === 'postgresql' ? 'TIMESTAMPTZ NOT NULL DEFAULT NOW()' : 'DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP' %>
+<% } else { -%>
+    _rkgn_marker SMALLINT NULL
+<% } -%>
+);
+
+<% }); -%>

@@ -1,0 +1,50 @@
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from app.config import settings
+<% if (dbType === 'mongodb') { -%>
+from app.database import close_db, connect_db
+<% } else { -%>
+from app.database import close_db, init_db
+<% } -%>
+<% if (includeAuth) { -%>
+from app.routers import auth as auth_router
+<% } -%>
+<% crudModels.forEach((model) => { -%>
+from app.routers import <%= model.snakeName %> as <%= model.snakeName %>_router
+<% }); -%>
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+<% if (dbType === 'mongodb') { -%>
+    await connect_db()
+<% } else { -%>
+    await init_db()
+<% } -%>
+    yield
+    await close_db()
+
+
+app = FastAPI(title=settings.app_name, lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health", tags=["Health"])
+async def health():
+    return {"status": "ok", "service": <%- JSON.stringify(projectSlug) %>}
+
+
+<% if (includeAuth) { -%>
+app.include_router(auth_router.router)
+<% } -%>
+<% crudModels.forEach((model) => { -%>
+app.include_router(<%= model.snakeName %>_router.router)
+<% }); -%>

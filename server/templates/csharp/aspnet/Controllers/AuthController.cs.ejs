@@ -1,0 +1,136 @@
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using <%= namespace %>.Models;
+using <%= namespace %>.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+<% if (dbType !== 'mongodb') { -%>
+using <%= namespace %>.Data;
+using Microsoft.EntityFrameworkCore;
+<% } else { -%>
+using MongoDB.Driver;
+<% } -%>
+
+namespace <%= namespace %>.Controllers;
+
+public record RegisterRequest([Required, EmailAddress] string Email, [Required, MinLength(8)] string Password, string? Name);
+public record LoginRequest([Required, EmailAddress] string Email, [Required] string Password);
+public record AuthUserResponse(string Id, string Email, string Name);
+public record AuthResponse(string Token, AuthUserResponse User);
+
+[ApiController]
+[Route("api/auth")]
+<% if (dbType !== 'mongodb') { -%>
+public class AuthController(ApplicationDbContext context, JwtTokenService jwtService) : ControllerBase
+{
+    private readonly PasswordHasher<AuthAccount> _hasher = new();
+
+    [HttpPost("register")]
+    public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request, CancellationToken ct)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+        if (await context.AuthAccounts.AnyAsync(a => a.Email == email, ct))
+        {
+            return Conflict(new { message = "An account with this email already exists." });
+        }
+
+        var account = new AuthAccount
+        {
+            Email = email,
+            Name = request.Name?.Trim() ?? string.Empty,
+            CreatedAt = DateTime.UtcNow,
+        };
+        account.PasswordHash = _hasher.HashPassword(account, request.Password);
+
+        context.AuthAccounts.Add(account);
+        await context.SaveChangesAsync(ct);
+
+        var token = jwtService.CreateToken(account);
+        return Created(string.Empty, new AuthResponse(token, new AuthUserResponse(account.Id.ToString(), account.Email, account.Name)));
+    }
+
+    [HttpPost("login")]
+    public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken ct)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+        var account = await context.AuthAccounts.FirstOrDefaultAsync(a => a.Email == email, ct);
+        if (account is null || _hasher.VerifyHashedPassword(account, account.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
+        {
+            return Unauthorized(new { message = "Invalid email or password." });
+        }
+
+        var token = jwtService.CreateToken(account);
+        return Ok(new AuthResponse(token, new AuthUserResponse(account.Id.ToString(), account.Email, account.Name)));
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<ActionResult<AuthUserResponse>> Me(CancellationToken ct)
+    {
+        var sub = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(sub, out var id)) return Unauthorized();
+
+        var account = await context.AuthAccounts.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id, ct);
+        if (account is null) return NotFound(new { message = "Account not found." });
+
+        return Ok(new AuthUserResponse(account.Id.ToString(), account.Email, account.Name));
+    }
+}
+<% } else { -%>
+public class AuthController(IMongoDatabase database, JwtTokenService jwtService) : ControllerBase
+{
+    private readonly IMongoCollection<AuthAccount> _collection = database.GetCollection<AuthAccount>("auth_accounts");
+    private readonly PasswordHasher<AuthAccount> _hasher = new();
+
+    [HttpPost("register")]
+    public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request, CancellationToken ct)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+        var existing = await _collection.Find(a => a.Email == email).FirstOrDefaultAsync(ct);
+        if (existing is not null)
+        {
+            return Conflict(new { message = "An account with this email already exists." });
+        }
+
+        var account = new AuthAccount
+        {
+            Email = email,
+            Name = request.Name?.Trim() ?? string.Empty,
+            CreatedAt = DateTime.UtcNow,
+        };
+        account.PasswordHash = _hasher.HashPassword(account, request.Password);
+
+        await _collection.InsertOneAsync(account, cancellationToken: ct);
+        var token = jwtService.CreateToken(account);
+        return Created(string.Empty, new AuthResponse(token, new AuthUserResponse(account.Id ?? string.Empty, account.Email, account.Name)));
+    }
+
+    [HttpPost("login")]
+    public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken ct)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+        var account = await _collection.Find(a => a.Email == email).FirstOrDefaultAsync(ct);
+        if (account is null || _hasher.VerifyHashedPassword(account, account.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
+        {
+            return Unauthorized(new { message = "Invalid email or password." });
+        }
+
+        var token = jwtService.CreateToken(account);
+        return Ok(new AuthResponse(token, new AuthUserResponse(account.Id ?? string.Empty, account.Email, account.Name)));
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<ActionResult<AuthUserResponse>> Me(CancellationToken ct)
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(id)) return Unauthorized();
+
+        var account = await _collection.Find(a => a.Id == id).FirstOrDefaultAsync(ct);
+        if (account is null) return NotFound(new { message = "Account not found." });
+
+        return Ok(new AuthUserResponse(account.Id ?? string.Empty, account.Email, account.Name));
+    }
+}
+<% } -%>

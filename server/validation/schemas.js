@@ -53,9 +53,10 @@ const baseProjectSchema = z.object({
     projectName: z.string().trim().min(1, 'Project name is required').max(100),
     projectSlug: z.string().max(100).optional(),
     description: z.string().max(5000).optional(),
-    language: z.enum(['javascript', 'python', 'java', 'typescript', 'php', 'csharp']).optional(),
-    framework: z.enum(['express', 'django', 'spring_boot', 'nest', 'laravel', 'aspnet']).optional(),
+    language: z.enum(['javascript', 'python', 'java', 'typescript', 'php', 'csharp', 'rust']).optional(),
+    framework: z.enum(['express', 'django', 'fastapi', 'spring_boot', 'nest', 'laravel', 'aspnet', 'axum']).optional(),
     useDRF: z.boolean().optional(),
+    includeAuth: z.boolean().optional(),
     database: databaseSchema.optional(),
     models: z.array(modelSchema).max(50).optional(),
     modules: z.array(z.object({

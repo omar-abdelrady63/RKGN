@@ -1,24 +1,52 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+<% if (dbType === 'mongodb') { -%>
+import { MongooseModule } from '@nestjs/mongoose';
+<% } else { -%>
+import { TypeOrmModule } from '@nestjs/typeorm';
+<% } -%>
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { DatabaseModule } from './database/database.module';
-<% if (project.models) { %>
-    <% project.models.forEach(model=> { %>
-        import { <%= capitalize(model.name) %>Module } from './modules/<%= model.name.toLowerCase() %>/<%=
-                    model.name.toLowerCase() %>.module';
-                    <% }); %>
-                        <% } %>
+<% if (includeAuth) { -%>
+import { AuthModule } from './auth/auth.module';
+<% } -%>
+<% models.forEach((model) => { -%>
+import { <%= model.pascalName %>Module } from './modules/<%= model.kebabName %>/<%= model.kebabName %>.module';
+<% }); -%>
 
-                            @Module({
-                            imports: [
-                            DatabaseModule,
-                            <% if (project.models) { %>
-                                <% project.models.forEach(model=> { %>
-                                    <%= capitalize(model.name) %>Module,
-                                        <% }); %>
-                                            <% } %>
-                                                ],
-                                                controllers: [AppController],
-                                                providers: [AppService],
-                                                })
-                                                export class AppModule {}
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+<% if (dbType === 'mongodb') { -%>
+    MongooseModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        uri: config.get<string>('MONGODB_URI', 'mongodb://localhost:27017/<%= projectSlug %>'),
+      }),
+    }),
+<% } else { -%>
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: '<%= dbType === 'postgresql' ? 'postgres' : 'mysql' %>',
+        host: config.get<string>('DB_HOST', 'localhost'),
+        port: Number(config.get<string>('DB_PORT', '<%= dbType === 'postgresql' ? '5432' : '3306' %>')),
+        username: config.get<string>('DB_USERNAME', '<%= dbType === 'postgresql' ? 'postgres' : 'root' %>'),
+        password: config.get<string>('DB_PASSWORD', '<%= dbType === 'postgresql' ? 'postgres' : '' %>'),
+        database: config.get<string>('DB_DATABASE', '<%= projectSlug.replace(/-/g, '_') %>'),
+        autoLoadEntities: true,
+        synchronize: config.get<string>('NODE_ENV') !== 'production',
+      }),
+    }),
+<% } -%>
+<% if (includeAuth) { -%>
+    AuthModule,
+<% } -%>
+<% models.forEach((model) => { -%>
+    <%= model.pascalName %>Module,
+<% }); -%>
+  ],
+  controllers: [AppController],
+  providers: [AppService],
+})
+export class AppModule {}

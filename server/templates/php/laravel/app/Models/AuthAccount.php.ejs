@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Models;
+
+<% if (dbType === 'mongodb') { -%>
+use MongoDB\Laravel\Eloquent\Model;
+<% } else { -%>
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+<% } -%>
+
+class AuthAccount extends Model
+{
+<% if (dbType === 'mongodb') { -%>
+    protected $connection = 'mongodb';
+    protected $collection = 'auth_accounts';
+<% } else { -%>
+    use HasFactory;
+    protected $table = 'auth_accounts';
+<% } -%>
+
+    protected $fillable = [
+        'email',
+        'name',
+        'password_hash',
+    ];
+
+    protected $hidden = [
+        'password_hash',
+    ];
+}

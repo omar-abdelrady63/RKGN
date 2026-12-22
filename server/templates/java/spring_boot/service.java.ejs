@@ -1,0 +1,45 @@
+<% const idType = dbType === 'mongodb' ? 'String' : 'Long'; -%>
+package com.example.<%= packageName %>.service;
+
+import com.example.<%= packageName %>.exception.ResourceNotFoundException;
+import com.example.<%= packageName %>.model.<%= model.pascalName %>;
+import com.example.<%= packageName %>.repository.<%= model.pascalName %>Repository;
+import java.util.List;
+import org.springframework.stereotype.Service;
+
+@Service
+public class <%= model.pascalName %>Service {
+
+    private final <%= model.pascalName %>Repository repository;
+
+    public <%= model.pascalName %>Service(<%= model.pascalName %>Repository repository) {
+        this.repository = repository;
+    }
+
+    public List<<%= model.pascalName %>> findAll() {
+        return repository.findAll();
+    }
+
+    public <%= model.pascalName %> findById(<%= idType %> id) {
+        return repository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("<%= model.pascalName %> not found: " + id));
+    }
+
+    public <%= model.pascalName %> create(<%= model.pascalName %> payload) {
+        payload.setId(null);
+        return repository.save(payload);
+    }
+
+    public <%= model.pascalName %> update(<%= idType %> id, <%= model.pascalName %> payload) {
+        <%= model.pascalName %> existing = findById(id);
+<% model.fields.forEach((field) => { -%>
+        existing.set<%= field.pascalName %>(payload.get<%= field.pascalName %>());
+<% }); -%>
+        return repository.save(existing);
+    }
+
+    public void deleteById(<%= idType %> id) {
+        <%= model.pascalName %> existing = findById(id);
+        repository.delete(existing);
+    }
+}

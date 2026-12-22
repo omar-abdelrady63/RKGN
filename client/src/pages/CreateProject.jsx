@@ -21,6 +21,7 @@ const toInitialData = (template) => {
     language: template.language || 'javascript',
     framework: template.framework || 'express',
     useDRF: Boolean(template.useDRF),
+    includeAuth: Boolean(template.includeAuth),
     database: { type: template.database?.type || 'mongodb' },
     models: (template.models || []).map((m) => ({
       name: m.name,

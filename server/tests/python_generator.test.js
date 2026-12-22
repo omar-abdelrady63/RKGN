@@ -31,10 +31,10 @@ describe('Python/Django Code Generator', () => {
 
         const settingsPy = files.find(f => f.path.endsWith('settings.py'));
         expect(settingsPy).toBeDefined();
-        expect(settingsPy.content).toContain("ENGINE': 'djongo'");
+        expect(settingsPy.content).toContain('"ENGINE": "django_mongodb_backend"');
 
         const requirements = files.find(f => f.path === 'requirements.txt');
-        expect(requirements.content).toContain('djongo');
+        expect(requirements.content).toContain('django-mongodb-backend');
     });
 
     test('should generate Django project with MySQL', async () => {
@@ -44,7 +44,7 @@ describe('Python/Django Code Generator', () => {
 
         const settingsPy = files.find(f => f.path.endsWith('settings.py'));
         expect(settingsPy).toBeDefined();
-        expect(settingsPy.content).toContain("ENGINE': 'django.db.backends.mysql'");
+        expect(settingsPy.content).toContain('"ENGINE": "django.db.backends.mysql"');
 
         const requirements = files.find(f => f.path === 'requirements.txt');
         expect(requirements.content).toContain('mysqlclient');
@@ -57,10 +57,10 @@ describe('Python/Django Code Generator', () => {
 
         const settingsPy = files.find(f => f.path.endsWith('settings.py'));
         expect(settingsPy).toBeDefined();
-        expect(settingsPy.content).toContain("ENGINE': 'django.db.backends.postgresql'");
+        expect(settingsPy.content).toContain('"ENGINE": "django.db.backends.postgresql"');
 
         const requirements = files.find(f => f.path === 'requirements.txt');
-        expect(requirements.content).toContain('psycopg2-binary');
+        expect(requirements.content).toContain('psycopg[binary]');
     });
 
     test('should include DRF when useDRF is true', async () => {
@@ -72,7 +72,7 @@ describe('Python/Django Code Generator', () => {
         expect(requirements.content).toContain('djangorestframework');
 
         const settingsPy = files.find(f => f.path.endsWith('settings.py'));
-        expect(settingsPy.content).toContain("'rest_framework'");
+        expect(settingsPy.content).toContain('"rest_framework"');
 
         const serializers = files.find(f => f.path.endsWith('serializers.py'));
         expect(serializers).toBeDefined();

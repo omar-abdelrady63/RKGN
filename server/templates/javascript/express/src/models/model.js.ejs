@@ -1,0 +1,44 @@
+<% if (dbType === 'mongodb') { -%>
+const mongoose = require('mongoose');
+
+const <%= model.camelName %>Schema = new mongoose.Schema(
+  {
+<% model.fields.forEach((field) => {
+  const props = [`type: ${getMongooseType(field.type)}`];
+  if (field.required) props.push('required: true');
+  if (field.unique) props.push('unique: true');
+  const defaultVal = formatJsDefault(field);
+  if (defaultVal !== null) props.push(`default: ${defaultVal}`);
+-%>
+    <%= field.camelName %>: { <%- props.join(', ') %> },
+<% }); -%>
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model('<%= model.pascalName %>', <%= model.camelName %>Schema);
+<% } else { -%>
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/database');
+
+const <%= model.pascalName %> = sequelize.define(
+  '<%= model.pascalName %>',
+  {
+<% model.fields.forEach((field) => {
+  const props = [`type: ${getSequelizeType(field.type)}`];
+  if (field.required) props.push('allowNull: false');
+  if (field.unique) props.push('unique: true');
+  const defaultVal = formatJsDefault(field);
+  if (defaultVal !== null) props.push(`defaultValue: ${defaultVal}`);
+-%>
+    <%= field.camelName %>: { <%- props.join(', ') %> },
+<% }); -%>
+  },
+  {
+    tableName: '<%= model.pluralSnake %>',
+    timestamps: true,
+  }
+);
+
+module.exports = <%= model.pascalName %>;
+<% } -%>

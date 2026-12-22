@@ -4,68 +4,75 @@ export const STACK_CATALOG = [
     languageLabel: 'JavaScript',
     framework: 'express',
     frameworkLabel: 'Express',
-    runtime: 'Node.js 22',
+    runtime: 'Node.js 22 / Express 5',
     orm: 'Mongoose / Sequelize',
     ext: '.js',
-    summary: 'Minimalist HTTP server with modular routers, controllers, and middleware layers.',
+    summary: 'Express 5 HTTP server with async error handling, Helmet, modular controllers, and graceful shutdown.',
     sampleFile: 'src/models/Order.js',
     tree: [
       'src/',
-      '  config/db.js',
+      '  config/database.js',
       '  controllers/orderController.js',
       '  models/Order.js',
       '  routes/orderRoutes.js',
       '  app.js',
-      '.env',
+      '  server.js',
+      '.env.example',
       'package.json',
     ],
     snippet: `const mongoose = require('mongoose');
 
-const OrderSchema = new mongoose.Schema({
-  reference: { type: String, required: true, unique: true },
-  totalCents: { type: Number, required: true, default: 0 },
-  fulfilled: { type: Boolean, default: false },
-  placedAt: { type: Date, default: Date.now }
-}, { timestamps: true });
+const orderSchema = new mongoose.Schema(
+  {
+    reference: { type: String, required: true, unique: true },
+    totalCents: { type: Number, required: true, default: 0 },
+    fulfilled: { type: Boolean, default: false },
+    placedAt: { type: Date },
+  },
+  { timestamps: true }
+);
 
-module.exports = mongoose.model('Order', OrderSchema);`,
+module.exports = mongoose.model('Order', orderSchema);`,
   },
   {
     language: 'typescript',
     languageLabel: 'TypeScript',
     framework: 'nest',
     frameworkLabel: 'NestJS',
-    runtime: 'Node.js + TS 5',
+    runtime: 'NestJS 11 / TS 5.8',
     orm: 'TypeORM / Mongoose',
     ext: '.ts',
-    summary: 'Opinionated dependency-injected modules, DTO validation, and strict typing.',
-    sampleFile: 'src/orders/orders.controller.ts',
+    summary: 'Modular dependency injection, ConfigModule, global ValidationPipe with class-validator DTOs, and strict typing.',
+    sampleFile: 'src/modules/order/order.controller.ts',
     tree: [
       'src/',
-      '  orders/',
+      '  modules/order/',
+      '    dto/create-order.dto.ts',
       '    entities/order.entity.ts',
-      '    orders.controller.ts',
-      '    orders.module.ts',
-      '    orders.service.ts',
+      '    order.controller.ts',
+      '    order.module.ts',
+      '    order.service.ts',
       '  app.module.ts',
       '  main.ts',
+      'nest-cli.json',
       'tsconfig.json',
     ],
-    snippet: `import { Controller, Get, Post, Body, Param } from '@nestjs/common';
-import { OrdersService } from './orders.service';
+    snippet: `import { Body, Controller, Get, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { OrderService } from './order.service';
+import { CreateOrderDto } from './dto/create-order.dto';
 
 @Controller('orders')
-export class OrdersController {
-  constructor(private readonly ordersService: OrdersService) {}
+export class OrderController {
+  constructor(private readonly orderService: OrderService) {}
 
   @Post()
-  create(@Body() payload: CreateOrderDto) {
-    return this.ordersService.create(payload);
+  create(@Body() createOrderDto: CreateOrderDto) {
+    return this.orderService.create(createOrderDto);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.ordersService.findOne(id);
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.orderService.findOne(id);
   }
 }`,
   },
@@ -74,55 +81,98 @@ export class OrdersController {
     languageLabel: 'Python',
     framework: 'django',
     frameworkLabel: 'Django',
-    runtime: 'Python 3.12',
+    runtime: 'Python 3.12 / Django 5.2',
     orm: 'Django ORM + DRF',
     ext: '.py',
-    summary: 'Batteries-included models, admin registration, and optional Django REST Framework views.',
-    sampleFile: 'api/models.py',
+    summary: 'Django 5.2 LTS with psycopg 3, official MongoDB backend support, admin registration, and optional DRF.',
+    sampleFile: 'core/models.py',
     tree: [
-      'core/',
+      'project/',
       '  settings.py',
       '  urls.py',
-      'api/',
+      'core/',
+      '  admin.py',
       '  models.py',
       '  serializers.py',
+      '  urls.py',
       '  views.py',
       'manage.py',
       'requirements.txt',
     ],
     snippet: `from django.db import models
 
+
 class Order(models.Model):
-    reference = models.CharField(max_length=120, unique=True)
+    reference = models.CharField(max_length=255, unique=True)
     total_cents = models.IntegerField(default=0)
     fulfilled = models.BooleanField(default=False)
-    placed_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['-placed_at']`,
+        ordering = ["-created_at"]`,
+  },
+  {
+    language: 'python',
+    languageLabel: 'Python',
+    framework: 'fastapi',
+    frameworkLabel: 'FastAPI',
+    runtime: 'Python 3.12 / FastAPI',
+    orm: 'SQLAlchemy 2 / PyMongo',
+    ext: '.py',
+    summary: 'Async-first API with Pydantic v2 validation, lifespan hooks, automatic OpenAPI docs, and optional JWT auth.',
+    sampleFile: 'app/routers/order.py',
+    tree: [
+      'app/',
+      '  routers/order.py',
+      '  config.py',
+      '  database.py',
+      '  main.py',
+      '  models.py',
+      '  schemas.py',
+      '.env.example',
+      'requirements.txt',
+    ],
+    snippet: `from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.database import get_db
+from app.models import Order
+from app.schemas import OrderCreate, OrderResponse
+
+router = APIRouter(prefix="/api/orders", tags=["Order"])
+
+@router.post("/", response_model=OrderResponse, status_code=status.HTTP_201_CREATED)
+async def create_order(payload: OrderCreate, db: AsyncSession = Depends(get_db)):
+    item = Order(**payload.model_dump())
+    db.add(item)
+    await db.commit()
+    await db.refresh(item)
+    return item`,
   },
   {
     language: 'java',
     languageLabel: 'Java',
     framework: 'spring_boot',
     frameworkLabel: 'Spring Boot',
-    runtime: 'JDK 21 / Maven',
-    orm: 'Spring Data JPA',
+    runtime: 'JDK 21 / Boot 4',
+    orm: 'Spring Data JPA / Mongo',
     ext: '.java',
-    summary: 'Layered REST controllers, repository interfaces, and application properties pre-wired.',
-    sampleFile: 'src/main/java/com/app/model/Order.java',
+    summary: 'Spring Boot 4 modular starters, Jakarta validation, ProblemDetail error handling, and constructor injection.',
+    sampleFile: 'src/main/java/com/example/app/model/Order.java',
     tree: [
-      'src/main/java/com/app/',
+      'src/main/java/com/example/app/',
       '  controller/OrderController.java',
+      '  exception/GlobalExceptionHandler.java',
       '  model/Order.java',
       '  repository/OrderRepository.java',
-      '  Application.java',
+      '  service/OrderService.java',
       'src/main/resources/application.properties',
       'pom.xml',
     ],
-    snippet: `package com.app.model;
+    snippet: `package com.example.app.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 import java.time.Instant;
 
 @Entity
@@ -132,12 +182,13 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @NotBlank(message = "reference is required")
+    @Column(name = "reference", nullable = false, unique = true)
     private String reference;
 
     private Integer totalCents = 0;
     private Boolean fulfilled = false;
-    private Instant placedAt = Instant.now();
+    private Instant createdAt;
 }`,
   },
   {
@@ -145,17 +196,18 @@ public class Order {
     languageLabel: 'PHP',
     framework: 'laravel',
     frameworkLabel: 'Laravel',
-    runtime: 'PHP 8.3 / Composer',
+    runtime: 'PHP 8.3 / Laravel 12',
     orm: 'Eloquent ORM',
     ext: '.php',
-    summary: 'Eloquent models, database migrations, resource controllers, and API routing.',
+    summary: 'Laravel 12 skeleton with typed casts(), validated resource controllers, deterministic migrations, and JSON API errors.',
     sampleFile: 'app/Models/Order.php',
     tree: [
       'app/',
       '  Http/Controllers/OrderController.php',
       '  Models/Order.php',
+      'bootstrap/app.php',
       'database/migrations/',
-      '  create_orders_table.php',
+      '  2026_01_01_000001_create_orders_table.php',
       'routes/api.php',
       'composer.json',
     ],
@@ -163,21 +215,28 @@ public class Order {
 
 namespace App\\Models;
 
+use Illuminate\\Database\\Eloquent\\Factories\\HasFactory;
 use Illuminate\\Database\\Eloquent\\Model;
 
 class Order extends Model
 {
+    use HasFactory;
+
+    protected $table = 'orders';
+
     protected $fillable = [
         'reference',
         'total_cents',
         'fulfilled',
-        'placed_at',
     ];
 
-    protected $casts = [
-        'fulfilled' => 'boolean',
-        'placed_at' => 'datetime',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'total_cents' => 'integer',
+            'fulfilled' => 'boolean',
+        ];
+    }
 }`,
   },
   {
@@ -185,37 +244,74 @@ class Order extends Model
     languageLabel: 'C#',
     framework: 'aspnet',
     frameworkLabel: 'ASP.NET Core',
-    runtime: '.NET 8',
-    orm: 'Entity Framework Core',
+    runtime: '.NET 10 LTS',
+    orm: 'EF Core 10 / MongoDB 3',
     ext: '.cs',
-    summary: 'Minimal-overhead API controllers, DbContext configuration, and strongly typed models.',
+    summary: 'File-scoped namespaces, primary-constructor controllers, built-in OpenAPI + Scalar UI, and full CRUD for SQL & MongoDB.',
     sampleFile: 'Models/Order.cs',
     tree: [
       'Controllers/',
-      '  OrdersController.cs',
+      '  OrderController.cs',
       'Data/',
-      '  AppDbContext.cs',
+      '  ApplicationDbContext.cs',
       'Models/',
       '  Order.cs',
       'Program.cs',
       'appsettings.json',
     ],
-    snippet: `using System;
-using System.ComponentModel.DataAnnotations;
+    snippet: `using System.ComponentModel.DataAnnotations;
 
-namespace App.Models
+namespace App.Models;
+
+public class Order
 {
-    public class Order
-    {
-        public int Id { get; set; }
+    [Key]
+    public int Id { get; set; }
 
-        [Required]
-        public string Reference { get; set; } = string.Empty;
+    [Required]
+    public string Reference { get; set; } = string.Empty;
 
-        public int TotalCents { get; set; }
-        public bool Fulfilled { get; set; }
-        public DateTime PlacedAt { get; set; } = DateTime.UtcNow;
-    }
+    public int TotalCents { get; set; } = 0;
+    public bool Fulfilled { get; set; } = false;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}`,
+  },
+  {
+    language: 'rust',
+    languageLabel: 'Rust',
+    framework: 'axum',
+    frameworkLabel: 'Axum',
+    runtime: 'Rust / Axum 0.8',
+    orm: 'SQLx 0.8 / MongoDB 3',
+    ext: '.rs',
+    summary: 'High-performance async Rust API on Tokio, Tower HTTP middleware, Serde, SQLx/MongoDB, and optional Argon2 + JWT auth.',
+    sampleFile: 'src/handlers/order.rs',
+    tree: [
+      'migrations/0001_init.sql',
+      'src/',
+      '  handlers/order.rs',
+      '  models/order.rs',
+      '  config.rs',
+      '  error.rs',
+      '  main.rs',
+      '  state.rs',
+      'Cargo.toml',
+    ],
+    snippet: `use axum::{extract::{Path, State}, Json};
+use crate::{error::AppError, models::order::Order, state::AppState};
+
+pub async fn get_by_id(
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+) -> Result<Json<Order>, AppError> {
+    let item = sqlx::query_as::<_, Order>(
+        "SELECT id, reference, total_cents, fulfilled FROM orders WHERE id = $1"
+    )
+    .bind(id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or_else(|| AppError::NotFound("Order not found".to_string()))?;
+    Ok(Json(item))
 }`,
   },
 ];
@@ -280,9 +376,9 @@ export const getStackMeta = (frameworkOrLang) => {
   if (!frameworkOrLang) return STACK_CATALOG[0];
   const normalized = frameworkOrLang.toLowerCase();
   return (
-    STACK_CATALOG.find(
-      (s) => s.framework === normalized || s.language === normalized
-    ) || STACK_CATALOG[0]
+    STACK_CATALOG.find((s) => s.framework === normalized) ||
+    STACK_CATALOG.find((s) => s.language === normalized) ||
+    STACK_CATALOG[0]
   );
 };
 

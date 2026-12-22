@@ -1,19 +1,32 @@
-using Microsoft.EntityFrameworkCore;
 using <%= namespace %>.Models;
+using Microsoft.EntityFrameworkCore;
 
-namespace <%= namespace %>.Data
+namespace <%= namespace %>.Data;
+
+public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
 {
-    public class ApplicationDbContext : DbContext
-    {
-        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
-            : base(options)
-        {
-        }
+<% if (includeAuth) { -%>
+    public DbSet<AuthAccount> AuthAccounts => Set<AuthAccount>();
+<% } -%>
+<% models.forEach((model) => { -%>
+    public DbSet<<%= model.pascalName %>> <%= model.pluralPascal %> => Set<<%= model.pascalName %>>();
+<% }); -%>
 
-        <% if (project.models) { %>
-        <% project.models.forEach(model => { %>
-        public DbSet<<%= capitalize(model.name) %>> <%= capitalize(model.name) %>s { get; set; }
-        <% }); %>
-        <% } %>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+<% if (includeAuth) { -%>
+        modelBuilder.Entity<AuthAccount>()
+            .HasIndex(e => e.Email)
+            .IsUnique();
+<% } -%>
+<% models.forEach((model) => {
+  const uniqueFields = model.fields.filter((f) => f.unique);
+  uniqueFields.forEach((field) => { -%>
+        modelBuilder.Entity<<%= model.pascalName %>>()
+            .HasIndex(e => e.<%= field.pascalName %>)
+            .IsUnique();
+<% }); -%>
+<% }); -%>
     }
 }

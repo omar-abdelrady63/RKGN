@@ -1,0 +1,10 @@
+from django.apps import AppConfig
+
+
+class CoreConfig(AppConfig):
+<% if (dbType === 'mongodb') { -%>
+    default_auto_field = "django_mongodb_backend.fields.ObjectIdAutoField"
+<% } else { -%>
+    default_auto_field = "django.db.models.BigAutoField"
+<% } -%>
+    name = "core"

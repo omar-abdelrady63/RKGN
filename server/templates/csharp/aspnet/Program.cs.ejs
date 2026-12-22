@@ -1,54 +1,87 @@
+<% if (includeAuth) { -%>
+using System.Text;
+using <%= namespace %>.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+<% } -%>
+<% if (dbType !== 'mongodb') { -%>
 using <%= namespace %>.Data;
-<% if (dbType === 'mssql') { %>
 using Microsoft.EntityFrameworkCore;
-<% } else if (dbType === 'postgresql') { %>
-using Microsoft.EntityFrameworkCore;
-<% } else if (dbType === 'mysql') { %>
-using Microsoft.EntityFrameworkCore;
-<% } else if (dbType === 'mongodb') { %>
+<% } else { -%>
 using MongoDB.Driver;
-using <%= namespace %>.Models;
-<% } %>
+<% } -%>
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddProblemDetails();
+builder.Services.AddOpenApi();
+<% if (includeAuth) { -%>
+builder.Services.AddSingleton<JwtTokenService>();
 
-<% if (dbType === 'mssql') { %>
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Configuration 'Jwt:Key' is missing.");
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+        };
+    });
+builder.Services.AddAuthorization();
+<% } -%>
+
+<% if (dbType === 'mssql') { -%>
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-<% } else if (dbType === 'postgresql') { %>
+<% } else if (dbType === 'postgresql') { -%>
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
-<% } else if (dbType === 'mysql') { %>
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+<% } else if (dbType === 'mysql') { -%>
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
-<% } else if (dbType === 'mongodb') { %>
-builder.Services.AddSingleton<IMongoClient>(s =>
-    new MongoClient(builder.Configuration.GetConnectionString("MongoDB")));
-builder.Services.AddScoped(s =>
-    s.GetService<IMongoClient>().GetDatabase(builder.Configuration.GetValue<string>("DatabaseName")));
-<% } %>
+    options.UseMySQL(builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.")));
+<% } else if (dbType === 'mongodb') { -%>
+builder.Services.AddSingleton<IMongoClient>(sp =>
+{
+    var connectionString = builder.Configuration.GetConnectionString("MongoDB")
+        ?? throw new InvalidOperationException("Connection string 'MongoDB' not found.");
+    return new MongoClient(connectionString);
+});
+
+builder.Services.AddSingleton<IMongoDatabase>(sp =>
+{
+    var client = sp.GetRequiredService<IMongoClient>();
+    var databaseName = builder.Configuration["DatabaseName"] ?? "<%= dbName %>";
+    return client.GetDatabase(databaseName);
+});
+<% } -%>
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    app.MapOpenApi();
+    app.MapScalarApiReference();
 }
 
 app.UseHttpsRedirection();
-
+<% if (includeAuth) { -%>
+app.UseAuthentication();
+<% } -%>
 app.UseAuthorization();
 
+app.MapGet("/health", () => Results.Ok(new { status = "ok", service = <%- JSON.stringify(projectSlug) %> }));
 app.MapControllers();
 
 app.Run();

@@ -1,0 +1,50 @@
+from django.db import models
+<% if (includeAuth) { -%>
+
+
+class AuthAccount(models.Model):
+    email = models.EmailField(unique=True)
+    name = models.CharField(max_length=255, blank=True, default="")
+    password_hash = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "auth_accounts"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.email
+<% } -%>
+<% if (models.length === 0 && !includeAuth) { -%>
+
+# Define your Django models here.
+<% } else { -%>
+<% models.forEach((model) => {
+  const existingNames = new Set(model.fields.map((f) => f.snakeName));
+  const firstStringField = model.fields.find((f) => f.type === 'String');
+-%>
+
+
+class <%= model.pascalName %>(models.Model):
+<% model.fields.forEach((field) => { -%>
+    <%= field.snakeName %> = <%- buildDjangoField(field) %>
+<% }); -%>
+<% if (!existingNames.has('created_at')) { -%>
+    created_at = models.DateTimeField(auto_now_add=True)
+<% } -%>
+<% if (!existingNames.has('updated_at')) { -%>
+    updated_at = models.DateTimeField(auto_now=True)
+<% } -%>
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+<% if (firstStringField) { -%>
+        return str(self.<%= firstStringField.snakeName %> or self.pk)
+<% } else { -%>
+        return str(self.pk)
+<% } -%>
+<% }); -%>
+<% } -%>

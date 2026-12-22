@@ -1,0 +1,278 @@
+use argon2::{
+    password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
+    Argon2,
+};
+use axum::{
+    extract::{FromRequestParts, State},
+    http::{header, request::Parts, StatusCode},
+    Json,
+};
+use chrono::{Duration, Utc};
+use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
+use rand_core::OsRng;
+use serde::{Deserialize, Serialize};
+<% if (dbType === 'mongodb') { -%>
+use mongodb::bson::{doc, oid::ObjectId};
+<% } -%>
+use crate::error::AppError;
+use crate::state::AppState;
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Claims {
+    pub sub: String,
+    pub email: String,
+    pub exp: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct AuthUser {
+    pub id: String,
+    pub email: String,
+}
+
+impl FromRequestParts<AppState> for AuthUser {
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
+        let auth_header = parts
+            .headers
+            .get(header::AUTHORIZATION)
+            .and_then(|v| v.to_str().ok())
+            .ok_or_else(|| AppError::Unauthorized("Missing authorization header".to_string()))?;
+
+        let token = auth_header
+            .strip_prefix("Bearer ")
+            .map(str::trim)
+            .ok_or_else(|| AppError::Unauthorized("Invalid authorization scheme".to_string()))?;
+
+        let data = decode::<Claims>(
+            token,
+            &DecodingKey::from_secret(state.config.jwt_secret.as_bytes()),
+            &Validation::default(),
+        )
+        .map_err(|_| AppError::Unauthorized("Invalid or expired token".to_string()))?;
+
+        Ok(AuthUser {
+            id: data.claims.sub,
+            email: data.claims.email,
+        })
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RegisterRequest {
+    pub email: String,
+    pub password: String,
+    #[serde(default)]
+    pub name: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LoginRequest {
+    pub email: String,
+    pub password: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AuthUserResponse {
+    pub id: String,
+    pub email: String,
+    pub name: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AuthResponse {
+    pub token: String,
+    pub user: AuthUserResponse,
+}
+
+<% if (dbType === 'mongodb') { -%>
+#[derive(Debug, Serialize, Deserialize)]
+struct AuthAccountDoc {
+    #[serde(rename = "_id", skip_serializing_if = "Option::is_none")]
+    id: Option<ObjectId>,
+    email: String,
+    name: String,
+    password_hash: String,
+}
+<% } else { -%>
+#[derive(Debug, sqlx::FromRow)]
+struct AuthAccountRow {
+    id: i64,
+    email: String,
+    name: String,
+    password_hash: String,
+}
+<% } -%>
+
+fn hash_password(password: &str) -> Result<String, AppError> {
+    let salt = SaltString::generate(&mut OsRng);
+    Argon2::default()
+        .hash_password(password.as_bytes(), &salt)
+        .map(|h| h.to_string())
+        .map_err(|e| AppError::Internal(e.to_string()))
+}
+
+fn verify_password(password: &str, hash: &str) -> bool {
+    PasswordHash::new(hash)
+        .ok()
+        .and_then(|parsed| Argon2::default().verify_password(password.as_bytes(), &parsed).ok())
+        .is_some()
+}
+
+fn create_token(state: &AppState, user_id: &str, email: &str) -> Result<String, AppError> {
+    let exp = (Utc::now() + Duration::hours(state.config.jwt_expires_hours)).timestamp() as usize;
+    let claims = Claims {
+        sub: user_id.to_string(),
+        email: email.to_string(),
+        exp,
+    };
+    encode(
+        &Header::default(),
+        &claims,
+        &EncodingKey::from_secret(state.config.jwt_secret.as_bytes()),
+    )
+    .map_err(|e| AppError::Internal(e.to_string()))
+}
+
+pub async fn register(
+    State(state): State<AppState>,
+    Json(payload): Json<RegisterRequest>,
+) -> Result<(StatusCode, Json<AuthResponse>), AppError> {
+    let email = payload.email.trim().to_lowercase();
+    if email.is_empty() || !email.contains('@') {
+        return Err(AppError::BadRequest("A valid email is required".to_string()));
+    }
+    if payload.password.len() < 8 {
+        return Err(AppError::BadRequest("Password must be at least 8 characters".to_string()));
+    }
+
+    let password_hash = hash_password(&payload.password)?;
+    let name = payload.name.trim().to_string();
+
+<% if (dbType === 'mongodb') { -%>
+    let collection = state.db.collection::<AuthAccountDoc>("auth_accounts");
+    if collection.find_one(doc! { "email": &email }).await?.is_some() {
+        return Err(AppError::Conflict("An account with this email already exists".to_string()));
+    }
+    let oid = ObjectId::new();
+    let doc_item = AuthAccountDoc {
+        id: Some(oid),
+        email: email.clone(),
+        name: name.clone(),
+        password_hash,
+    };
+    collection.insert_one(&doc_item).await?;
+    let id = oid.to_hex();
+<% } else if (dbType === 'postgresql') { -%>
+    let exists: Option<(i64,)> = sqlx::query_as("SELECT id FROM auth_accounts WHERE email = $1")
+        .bind(&email)
+        .fetch_optional(&state.db)
+        .await?;
+    if exists.is_some() {
+        return Err(AppError::Conflict("An account with this email already exists".to_string()));
+    }
+    let (id_num,): (i64,) = sqlx::query_as(
+        "INSERT INTO auth_accounts (email, name, password_hash) VALUES ($1, $2, $3) RETURNING id"
+    )
+    .bind(&email)
+    .bind(&name)
+    .bind(&password_hash)
+    .fetch_one(&state.db)
+    .await?;
+    let id = id_num.to_string();
+<% } else { -%>
+    let exists: Option<(i64,)> = sqlx::query_as("SELECT id FROM auth_accounts WHERE email = ?")
+        .bind(&email)
+        .fetch_optional(&state.db)
+        .await?;
+    if exists.is_some() {
+        return Err(AppError::Conflict("An account with this email already exists".to_string()));
+    }
+    let res = sqlx::query(
+        "INSERT INTO auth_accounts (email, name, password_hash) VALUES (?, ?, ?)"
+    )
+    .bind(&email)
+    .bind(&name)
+    .bind(&password_hash)
+    .execute(&state.db)
+    .await?;
+    let id = res.last_insert_id().to_string();
+<% } -%>
+
+    let token = create_token(&state, &id, &email)?;
+    Ok((
+        StatusCode::CREATED,
+        Json(AuthResponse {
+            token,
+            user: AuthUserResponse { id, email, name },
+        }),
+    ))
+}
+
+pub async fn login(
+    State(state): State<AppState>,
+    Json(payload): Json<LoginRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let email = payload.email.trim().to_lowercase();
+<% if (dbType === 'mongodb') { -%>
+    let collection = state.db.collection::<AuthAccountDoc>("auth_accounts");
+    let account = collection
+        .find_one(doc! { "email": &email })
+        .await?
+        .ok_or_else(|| AppError::Unauthorized("Invalid email or password".to_string()))?;
+    if !verify_password(&payload.password, &account.password_hash) {
+        return Err(AppError::Unauthorized("Invalid email or password".to_string()));
+    }
+    let id = account.id.map(|o| o.to_hex()).unwrap_or_default();
+    let user = AuthUserResponse { id: id.clone(), email: account.email.clone(), name: account.name };
+<% } else { -%>
+    let account = sqlx::query_as::<_, AuthAccountRow>(
+        "SELECT id, email, name, password_hash FROM auth_accounts WHERE email = <%= dbType === 'postgresql' ? '$1' : '?' %>"
+    )
+    .bind(&email)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or_else(|| AppError::Unauthorized("Invalid email or password".to_string()))?;
+    if !verify_password(&payload.password, &account.password_hash) {
+        return Err(AppError::Unauthorized("Invalid email or password".to_string()));
+    }
+    let id = account.id.to_string();
+    let user = AuthUserResponse { id: id.clone(), email: account.email, name: account.name };
+<% } -%>
+    let token = create_token(&state, &id, &user.email)?;
+    Ok(Json(AuthResponse { token, user }))
+}
+
+pub async fn me(
+    auth: AuthUser,
+    State(state): State<AppState>,
+) -> Result<Json<AuthUserResponse>, AppError> {
+<% if (dbType === 'mongodb') { -%>
+    let oid = ObjectId::parse_str(&auth.id).map_err(|_| AppError::Unauthorized("Invalid token".to_string()))?;
+    let collection = state.db.collection::<AuthAccountDoc>("auth_accounts");
+    let account = collection
+        .find_one(doc! { "_id": oid })
+        .await?
+        .ok_or_else(|| AppError::NotFound("Account not found".to_string()))?;
+    Ok(Json(AuthUserResponse {
+        id: auth.id,
+        email: account.email,
+        name: account.name,
+    }))
+<% } else { -%>
+    let id: i64 = auth.id.parse().map_err(|_| AppError::Unauthorized("Invalid token".to_string()))?;
+    let account = sqlx::query_as::<_, AuthAccountRow>(
+        "SELECT id, email, name, password_hash FROM auth_accounts WHERE id = <%= dbType === 'postgresql' ? '$1' : '?' %>"
+    )
+    .bind(id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or_else(|| AppError::NotFound("Account not found".to_string()))?;
+    Ok(Json(AuthUserResponse {
+        id: account.id.to_string(),
+        email: account.email,
+        name: account.name,
+    }))
+<% } -%>
+}

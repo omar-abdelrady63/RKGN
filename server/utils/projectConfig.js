@@ -7,6 +7,7 @@ const PROJECT_FIELDS = [
     'language',
     'framework',
     'useDRF',
+    'includeAuth',
     'database',
     'models',
     'modules'

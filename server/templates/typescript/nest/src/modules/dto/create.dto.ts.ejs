@@ -1,5 +1,46 @@
-export class Create<%= capitalize(model.name) %>Dto {
-    <% model.fields.forEach(field=> { %>
-        readonly <%= field.name %>: <%= getNestJSType(field.type) %>;
-                <% }); %>
-                    }
+<%
+const imports = new Set();
+model.fields.forEach((field) => {
+  if (field.required) {
+    if (field.type === 'String' || field.type === 'ObjectId') imports.add('IsNotEmpty');
+  } else {
+    imports.add('IsOptional');
+  }
+  if (field.type === 'String' || field.type === 'ObjectId') imports.add('IsString');
+  if (field.type === 'Number') imports.add('IsNumber');
+  if (field.type === 'Boolean') imports.add('IsBoolean');
+  if (field.type === 'Date') imports.add('IsDateString');
+  if (field.type === 'Array') imports.add('IsArray');
+  if (field.type === 'Object') imports.add('IsObject');
+});
+const importList = Array.from(imports).sort();
+-%>
+<% if (importList.length > 0) { -%>
+import { <%= importList.join(', ') %> } from 'class-validator';
+
+<% } -%>
+export class Create<%= model.pascalName %>Dto {
+<% model.fields.forEach((field) => {
+  const tsType = field.type === 'Date' ? 'string' : getNestJSType(field.type);
+-%>
+<% if (!field.required) { -%>
+  @IsOptional()
+<% } else if (field.type === 'String' || field.type === 'ObjectId') { -%>
+  @IsNotEmpty()
+<% } -%>
+<% if (field.type === 'String' || field.type === 'ObjectId') { -%>
+  @IsString()
+<% } else if (field.type === 'Number') { -%>
+  @IsNumber()
+<% } else if (field.type === 'Boolean') { -%>
+  @IsBoolean()
+<% } else if (field.type === 'Date') { -%>
+  @IsDateString()
+<% } else if (field.type === 'Array') { -%>
+  @IsArray()
+<% } else if (field.type === 'Object') { -%>
+  @IsObject()
+<% } -%>
+  readonly <%= field.camelName %><%= field.required ? '' : '?' %>: <%- tsType %>;
+<% }); -%>
+}

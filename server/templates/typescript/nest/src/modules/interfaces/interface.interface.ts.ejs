@@ -1,7 +1,0 @@
-import { Document } from 'mongoose';
-
-export interface <%= capitalize(model.name) %> extends Document {
-    <% model.fields.forEach(field=> { %>
-        readonly <%= field.name %>: <%= getNestJSType(field.type) %>;
-                <% }); %>
-                    }

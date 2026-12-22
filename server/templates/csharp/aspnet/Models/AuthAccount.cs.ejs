@@ -1,0 +1,30 @@
+using System.ComponentModel.DataAnnotations;
+<% if (dbType === 'mongodb') { -%>
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
+<% } -%>
+
+namespace <%= namespace %>.Models;
+
+public class AuthAccount
+{
+<% if (dbType === 'mongodb') { -%>
+    [BsonId]
+    [BsonRepresentation(BsonType.ObjectId)]
+    public string? Id { get; set; }
+<% } else { -%>
+    [Key]
+    public int Id { get; set; }
+<% } -%>
+
+    [Required]
+    [EmailAddress]
+    public string Email { get; set; } = string.Empty;
+
+    public string Name { get; set; } = string.Empty;
+
+    [Required]
+    public string PasswordHash { get; set; } = string.Empty;
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}

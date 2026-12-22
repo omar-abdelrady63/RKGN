@@ -1,9 +1,0 @@
-from rest_framework import serializers
-from .models import *
-
-<% project.models.forEach(function(model) { %>
-    class <%= model.name %>Serializer(serializers.ModelSerializer):
-        class Meta:
-        model = <%= model.name %>
-            fields = '__all__'
-            <% }); %>

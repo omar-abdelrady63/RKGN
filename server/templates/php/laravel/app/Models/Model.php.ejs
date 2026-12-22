@@ -2,26 +2,47 @@
 
 namespace App\Models;
 
-<% if (dbType === 'mongodb') { %>
+<% if (dbType === 'mongodb') { -%>
 use MongoDB\Laravel\Eloquent\Model;
-<% } else { %>
+<% } else { -%>
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-<% } %>
+<% } -%>
 
-class <%= capitalize(model.name) %> extends Model
+class <%= model.pascalName %> extends Model
 {
-    <% if (dbType !== 'mongodb') { %>
-    use HasFactory;
-    <% } %>
-
-    <% if (dbType === 'mongodb') { %>
+<% if (dbType === 'mongodb') { -%>
     protected $connection = 'mongodb';
-    <% } %>
+    protected $collection = '<%= model.pluralSnake %>';
+<% } else { -%>
+    use HasFactory;
+    protected $table = '<%= model.pluralSnake %>';
+<% } -%>
 
     protected $fillable = [
-        <% model.fields.forEach(function(field) { %>
-        '<%= field.name %>',
-        <% }); %>
+<% model.fields.forEach((field) => { -%>
+        '<%= field.snakeName %>',
+<% }); -%>
     ];
+
+<% const defaults = model.fields.map((f) => ({ field: f, val: formatPhpDefault(f) })).filter((x) => x.val !== null); -%>
+<% if (defaults.length > 0) { -%>
+    protected $attributes = [
+<% defaults.forEach(({ field, val }) => { -%>
+        '<%= field.snakeName %>' => <%- val %>,
+<% }); -%>
+    ];
+
+<% } -%>
+<% const casts = model.fields.map((f) => ({ field: f, cast: getLaravelCastType(f.type) })).filter((x) => x.cast !== null); -%>
+<% if (casts.length > 0) { -%>
+    protected function casts(): array
+    {
+        return [
+<% casts.forEach(({ field, cast }) => { -%>
+            '<%= field.snakeName %>' => '<%= cast %>',
+<% }); -%>
+        ];
+    }
+<% } -%>
 }

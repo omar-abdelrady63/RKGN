@@ -1,0 +1,83 @@
+from datetime import UTC, datetime
+from fastapi import APIRouter, Depends, HTTPException, status
+from app.auth import create_access_token, get_current_user, hash_password, verify_password
+from app.schemas import AuthUserResponse, LoginRequest, RegisterRequest, TokenResponse
+<% if (dbType === 'mongodb') { -%>
+from app.database import get_db
+from app.models import AUTH_ACCOUNTS_COLLECTION, serialize_doc
+<% } else { -%>
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.database import get_db
+from app.models import AuthAccount
+<% } -%>
+
+router = APIRouter(prefix="/api/auth", tags=["Auth"])
+
+
+@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+async def register(
+    payload: RegisterRequest,
+<% if (dbType !== 'mongodb') { -%>
+    db: AsyncSession = Depends(get_db),
+<% } -%>
+):
+    email = str(payload.email).strip().lower()
+<% if (dbType === 'mongodb') { -%>
+    collection = get_db()[AUTH_ACCOUNTS_COLLECTION]
+    if await collection.find_one({"email": email}):
+        raise HTTPException(status_code=409, detail="An account with this email already exists")
+    doc = {
+        "email": email,
+        "name": payload.name.strip(),
+        "password_hash": hash_password(payload.password),
+        "created_at": datetime.now(UTC),
+    }
+    inserted = await collection.insert_one(doc)
+    user = AuthUserResponse(id=str(inserted.inserted_id), email=email, name=doc["name"])
+<% } else { -%>
+    existing = await db.execute(select(AuthAccount).where(AuthAccount.email == email))
+    if existing.scalar_one_or_none():
+        raise HTTPException(status_code=409, detail="An account with this email already exists")
+    account = AuthAccount(
+        email=email,
+        name=payload.name.strip(),
+        password_hash=hash_password(payload.password),
+    )
+    db.add(account)
+    await db.commit()
+    await db.refresh(account)
+    user = AuthUserResponse(id=str(account.id), email=account.email, name=account.name)
+<% } -%>
+    token = create_access_token(user.id, str(user.email))
+    return TokenResponse(access_token=token, user=user)
+
+
+@router.post("/login", response_model=TokenResponse)
+async def login(
+    payload: LoginRequest,
+<% if (dbType !== 'mongodb') { -%>
+    db: AsyncSession = Depends(get_db),
+<% } -%>
+):
+    email = str(payload.email).strip().lower()
+<% if (dbType === 'mongodb') { -%>
+    doc = await get_db()[AUTH_ACCOUNTS_COLLECTION].find_one({"email": email})
+    if not doc or not verify_password(payload.password, doc["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    data = serialize_doc(doc)
+    user = AuthUserResponse(id=data["id"], email=data["email"], name=data.get("name", ""))
+<% } else { -%>
+    result = await db.execute(select(AuthAccount).where(AuthAccount.email == email))
+    account = result.scalar_one_or_none()
+    if not account or not verify_password(payload.password, account.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    user = AuthUserResponse(id=str(account.id), email=account.email, name=account.name)
+<% } -%>
+    token = create_access_token(user.id, str(user.email))
+    return TokenResponse(access_token=token, user=user)
+
+
+@router.get("/me", response_model=AuthUserResponse)
+async def me(current_user: dict = Depends(get_current_user)):
+    return AuthUserResponse(**current_user)

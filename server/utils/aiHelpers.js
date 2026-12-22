@@ -73,6 +73,7 @@ const buildProjectContext = (project, files) => {
             language: project.language,
             framework: project.framework,
             useDRF: project.useDRF,
+            includeAuth: Boolean(project.includeAuth),
             database: project.database?.type,
             models: (project.models || []).map((m) => ({
                 name: m.name,

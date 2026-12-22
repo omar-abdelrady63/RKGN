@@ -1,0 +1,18 @@
+from rest_framework import serializers
+<% if (models.length > 0) { -%>
+from .models import <%= models.map((m) => m.pascalName).join(', ') %>
+<% models.forEach((model) => {
+  const readOnly = ['"id"'];
+  const existingNames = new Set(model.fields.map((f) => f.snakeName));
+  if (!existingNames.has('created_at')) readOnly.push('"created_at"');
+  if (!existingNames.has('updated_at')) readOnly.push('"updated_at"');
+-%>
+
+
+class <%= model.pascalName %>Serializer(serializers.ModelSerializer):
+    class Meta:
+        model = <%= model.pascalName %>
+        fields = "__all__"
+        read_only_fields = (<%- readOnly.join(', ') %>,)
+<% }); -%>
+<% } -%>

@@ -9,9 +9,10 @@ const ProjectSchema = new mongoose.Schema({
         ref: 'User',
         required: true
     },
-    language: { type: String, default: 'javascript', enum: ['javascript', 'python', 'java', 'typescript', 'php', 'csharp'] },
-    framework: { type: String, default: 'express', enum: ['express', 'django', 'spring_boot', 'nest', 'laravel', 'aspnet'] },
+    language: { type: String, default: 'javascript', enum: ['javascript', 'python', 'java', 'typescript', 'php', 'csharp', 'rust'] },
+    framework: { type: String, default: 'express', enum: ['express', 'django', 'fastapi', 'spring_boot', 'nest', 'laravel', 'aspnet', 'axum'] },
     useDRF: { type: Boolean, default: false },
+    includeAuth: { type: Boolean, default: false },
     database: {
         type: { type: String, enum: ['mongodb', 'postgresql', 'mysql'], default: 'mongodb' },
         config: { type: Object, default: {} }

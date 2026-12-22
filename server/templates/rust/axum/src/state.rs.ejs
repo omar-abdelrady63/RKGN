@@ -1,0 +1,20 @@
+use crate::config::Config;
+<% if (dbType === 'mongodb') { -%>
+use mongodb::Database;
+<% } else if (dbType === 'postgresql') { -%>
+use sqlx::PgPool;
+<% } else { -%>
+use sqlx::MySqlPool;
+<% } -%>
+
+#[derive(Clone)]
+pub struct AppState {
+<% if (dbType === 'mongodb') { -%>
+    pub db: Database,
+<% } else if (dbType === 'postgresql') { -%>
+    pub db: PgPool,
+<% } else { -%>
+    pub db: MySqlPool,
+<% } -%>
+    pub config: Config,
+}

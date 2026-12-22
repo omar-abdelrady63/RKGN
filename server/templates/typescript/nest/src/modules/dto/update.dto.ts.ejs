@@ -1,5 +1,4 @@
 import { PartialType } from '@nestjs/mapped-types';
-import { Create<%= capitalize(model.name) %>Dto } from './create-<%= model.name.toLowerCase() %>.dto';
+import { Create<%= model.pascalName %>Dto } from './create-<%= model.kebabName %>.dto';
 
-        export class Update<%= capitalize(model.name) %>Dto extends PartialType(Create<%= capitalize(model.name) %>Dto)
-                {}
+export class Update<%= model.pascalName %>Dto extends PartialType(Create<%= model.pascalName %>Dto) {}

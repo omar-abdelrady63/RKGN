@@ -6,14 +6,30 @@
     }
   },
   "AllowedHosts": "*",
-  <% if (dbType === 'mongodb') { %>
+<% if (dbType === 'mongodb') { -%>
   "ConnectionStrings": {
-    "MongoDB": "mongodb://<%= dbConfig.host || 'localhost' %>:<%= dbConfig.port || 27017 %>"
+    "MongoDB": <%- JSON.stringify(`mongodb://${dbConfig.host || 'localhost'}:${dbConfig.port || 27017}`) %>
   },
-  "DatabaseName": "<%= dbConfig.database || projectName %>"
-  <% } else { %>
+  "DatabaseName": <%- JSON.stringify(dbConfig.database || dbName) %><% if (includeAuth) { %>,<% } %>
+<% } else if (dbType === 'mssql') { -%>
   "ConnectionStrings": {
-    "DefaultConnection": "<% if (dbType === 'mssql') { %>Server=<%= dbConfig.host || 'localhost' %>;Database=<%= dbConfig.database || projectName %>;User Id=<%= dbConfig.user || 'sa' %>;Password=<%= dbConfig.password || 'yourStrong(!)Password' %>;TrustServerCertificate=True;<% } else if (dbType === 'postgresql') { %>Host=<%= dbConfig.host || 'localhost' %>;Database=<%= dbConfig.database || projectName %>;Username=<%= dbConfig.user || 'postgres' %>;Password=<%= dbConfig.password || 'postgres' %> <% } else if (dbType === 'mysql') { %>Server=<%= dbConfig.host || 'localhost' %>;Database=<%= dbConfig.database || projectName %>;User=<%= dbConfig.user || 'root' %>;Password=<%= dbConfig.password || '' %>;<% } %>"
+    "DefaultConnection": <%- JSON.stringify(`Server=${dbConfig.host || 'localhost'};Database=${dbConfig.database || dbName};User Id=${dbConfig.user || 'sa'};Password=${dbConfig.password || 'ChangeMe123!'};TrustServerCertificate=True;`) %>
+  }<% if (includeAuth) { %>,<% } %>
+<% } else if (dbType === 'postgresql') { -%>
+  "ConnectionStrings": {
+    "DefaultConnection": <%- JSON.stringify(`Host=${dbConfig.host || 'localhost'};Port=${dbConfig.port || 5432};Database=${dbConfig.database || dbName};Username=${dbConfig.user || 'postgres'};Password=${dbConfig.password || 'postgres'}`) %>
+  }<% if (includeAuth) { %>,<% } %>
+<% } else { -%>
+  "ConnectionStrings": {
+    "DefaultConnection": <%- JSON.stringify(`Server=${dbConfig.host || 'localhost'};Port=${dbConfig.port || 3306};Database=${dbConfig.database || dbName};User=${dbConfig.user || 'root'};Password=${dbConfig.password || ''};`) %>
+  }<% if (includeAuth) { %>,<% } %>
+<% } -%>
+<% if (includeAuth) { -%>
+  "Jwt": {
+    "Key": "change-me-to-a-long-random-secret-key-at-least-32-chars",
+    "Issuer": <%- JSON.stringify(projectSlug) %>,
+    "Audience": <%- JSON.stringify(projectSlug) %>,
+    "ExpireMinutes": 10080
   }
-  <% } %>
+<% } -%>
 }

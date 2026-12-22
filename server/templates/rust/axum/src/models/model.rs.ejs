@@ -1,0 +1,54 @@
+<% const existingSnake = new Set(model.fields.map((f) => f.snakeName)); -%>
+<% const needsChrono = model.fields.some((f) => f.type === 'Date') || !existingSnake.has('created_at') || !existingSnake.has('updated_at'); -%>
+<% if (needsChrono) { -%>
+use chrono::{DateTime, Utc};
+<% } -%>
+<% if (dbType === 'mongodb') { -%>
+use mongodb::bson::oid::ObjectId;
+<% } -%>
+use serde::{Deserialize, Serialize};
+
+<% if (dbType === 'mongodb') { -%>
+#[derive(Debug, Clone, Serialize, Deserialize)]
+<% } else { -%>
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+<% } -%>
+pub struct <%= model.pascalName %> {
+<% if (dbType === 'mongodb') { -%>
+    #[serde(rename = "_id", skip_serializing_if = "Option::is_none")]
+    pub id: Option<ObjectId>,
+<% } else { -%>
+    pub id: i64,
+<% } -%>
+<% model.fields.forEach((field) => {
+  const rsType = getRustType(field.type);
+  const fullType = field.required ? rsType : `Option<${rsType}>`;
+-%>
+    pub <%= field.snakeName %>: <%- fullType %>,
+<% }); -%>
+<% if (!existingSnake.has('created_at')) { -%>
+    pub created_at: DateTime<Utc>,
+<% } -%>
+<% if (!existingSnake.has('updated_at')) { -%>
+    pub updated_at: DateTime<Utc>,
+<% } -%>
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Create<%= model.pascalName %> {
+<% model.fields.forEach((field) => {
+  const rsType = getRustType(field.type);
+  const fullType = field.required ? rsType : `Option<${rsType}>`;
+-%>
+    pub <%= field.snakeName %>: <%- fullType %>,
+<% }); -%>
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Update<%= model.pascalName %> {
+<% model.fields.forEach((field) => {
+  const rsType = getRustType(field.type);
+-%>
+    pub <%= field.snakeName %>: Option<<%- rsType %>>,
+<% }); -%>
+}

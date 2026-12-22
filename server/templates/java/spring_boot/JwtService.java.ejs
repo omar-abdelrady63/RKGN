@@ -1,0 +1,39 @@
+package com.example.<%= packageName %>.security;
+
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.exceptions.JWTVerificationException;
+import com.auth0.jwt.interfaces.DecodedJWT;
+import com.example.<%= packageName %>.model.AuthAccount;
+import java.time.Instant;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+@Service
+public class JwtService {
+
+    private final Algorithm algorithm;
+    private final long expirationMs;
+
+    public JwtService(
+        @Value("${app.jwt.secret}") String secret,
+        @Value("${app.jwt.expiration-ms:604800000}") long expirationMs
+    ) {
+        this.algorithm = Algorithm.HMAC256(secret);
+        this.expirationMs = expirationMs;
+    }
+
+    public String generateToken(AuthAccount account) {
+        Instant now = Instant.now();
+        return JWT.create()
+            .withSubject(String.valueOf(account.getId()))
+            .withClaim("email", account.getEmail())
+            .withIssuedAt(now)
+            .withExpiresAt(now.plusMillis(expirationMs))
+            .sign(algorithm);
+    }
+
+    public DecodedJWT verifyToken(String token) throws JWTVerificationException {
+        return JWT.require(algorithm).build().verify(token);
+    }
+}

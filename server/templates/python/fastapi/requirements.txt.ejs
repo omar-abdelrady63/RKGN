@@ -1,0 +1,18 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.34.0
+pydantic>=2.10.0
+pydantic-settings>=2.7.0
+<% if (dbType === 'mongodb') { -%>
+pymongo>=4.11.0
+<% } else if (dbType === 'postgresql') { -%>
+sqlalchemy[asyncio]>=2.0.38
+asyncpg>=0.30.0
+<% } else { -%>
+sqlalchemy[asyncio]>=2.0.38
+aiomysql>=0.2.0
+<% } -%>
+<% if (includeAuth) { -%>
+pyjwt>=2.10.0
+pwdlib[argon2]>=0.2.0
+email-validator>=2.2.0
+<% } -%>

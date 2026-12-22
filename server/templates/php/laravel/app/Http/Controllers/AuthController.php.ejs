@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AuthAccount;
+use Firebase\JWT\JWT;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+
+class AuthController extends Controller
+{
+    public function register(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'<% if (dbType !== 'mongodb') { %>, 'unique:auth_accounts,email'<% } %>],
+            'password' => ['required', 'string', 'min:8'],
+            'name' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        if (AuthAccount::where('email', $email)->exists()) {
+            return response()->json(['message' => 'An account with this email already exists'], 409);
+        }
+
+        $account = AuthAccount::create([
+            'email' => $email,
+            'name' => trim((string) ($validated['name'] ?? '')),
+            'password_hash' => Hash::make($validated['password']),
+        ]);
+
+        return response()->json([
+            'token' => $this->issueToken($account),
+            'user' => $this->publicUser($account),
+        ], 201);
+    }
+
+    public function login(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        $account = AuthAccount::where('email', $email)->first();
+
+        if (! $account || ! Hash::check($validated['password'], $account->password_hash)) {
+            return response()->json(['message' => 'Invalid email or password'], 401);
+        }
+
+        return response()->json([
+            'token' => $this->issueToken($account),
+            'user' => $this->publicUser($account),
+        ]);
+    }
+
+    public function me(Request $request): JsonResponse
+    {
+        $account = AuthAccount::find($request->attributes->get('auth_account_id'));
+        if (! $account) {
+            return response()->json(['message' => 'Account not found'], 404);
+        }
+
+        return response()->json($this->publicUser($account));
+    }
+
+    private function issueToken(AuthAccount $account): string
+    {
+        $now = time();
+        $ttl = (int) env('JWT_TTL_SECONDS', 604800);
+        $secret = (string) env('JWT_SECRET', 'dev-insecure-secret-change-me');
+
+        return JWT::encode([
+            'sub' => (string) $account->getKey(),
+            'email' => $account->email,
+            'iat' => $now,
+            'exp' => $now + $ttl,
+        ], $secret, 'HS256');
+    }
+
+    private function publicUser(AuthAccount $account): array
+    {
+        return [
+            'id' => (string) $account->getKey(),
+            'email' => $account->email,
+            'name' => $account->name,
+        ];
+    }
+}

@@ -1,0 +1,79 @@
+from datetime import datetime
+from typing import Any
+from pydantic import BaseModel, ConfigDict<% if (includeAuth) { %>, EmailStr, Field<% } %>
+<% if (includeAuth) { -%>
+
+
+class RegisterRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8)
+    name: str = ""
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class AuthUserResponse(BaseModel):
+    id: str
+    email: EmailStr
+    name: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: AuthUserResponse
+<% } -%>
+<% models.forEach((model) => {
+  const existingNames = new Set(model.fields.map((f) => f.snakeName));
+-%>
+
+
+class <%= model.pascalName %>Base(BaseModel):
+<% if (model.fields.length === 0) { -%>
+    pass
+<% } else { -%>
+<% model.fields.forEach((field) => {
+  const pyType = getPydanticType(field.type);
+  const pyDefault = formatPythonDefault(field);
+  let line;
+  if (field.required && pyDefault === null) {
+    line = `${field.snakeName}: ${pyType}`;
+  } else if (field.required && pyDefault !== null) {
+    line = `${field.snakeName}: ${pyType} = ${pyDefault === 'list' ? '[]' : (pyDefault === 'dict' ? '{}' : pyDefault)}`;
+  } else {
+    line = `${field.snakeName}: ${pyType} | None = None`;
+  }
+-%>
+    <%- line %>
+<% }); -%>
+<% } -%>
+
+
+class <%= model.pascalName %>Create(<%= model.pascalName %>Base):
+    pass
+
+
+class <%= model.pascalName %>Update(BaseModel):
+<% if (model.fields.length === 0) { -%>
+    pass
+<% } else { -%>
+<% model.fields.forEach((field) => { -%>
+    <%= field.snakeName %>: <%- getPydanticType(field.type) %> | None = None
+<% }); -%>
+<% } -%>
+
+
+class <%= model.pascalName %>Response(<%= model.pascalName %>Base):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: <%- dbType === 'mongodb' ? 'str' : 'int' %>
+<% if (!existingNames.has('created_at')) { -%>
+    created_at: datetime | None = None
+<% } -%>
+<% if (!existingNames.has('updated_at')) { -%>
+    updated_at: datetime | None = None
+<% } -%>
+<% }); -%>

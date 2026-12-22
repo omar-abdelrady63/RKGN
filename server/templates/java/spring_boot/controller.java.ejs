@@ -1,0 +1,55 @@
+<% const idType = dbType === 'mongodb' ? 'String' : 'Long'; -%>
+package com.example.<%= packageName %>.controller;
+
+import com.example.<%= packageName %>.model.<%= model.pascalName %>;
+import com.example.<%= packageName %>.service.<%= model.pascalName %>Service;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/<%= model.pluralKebab %>")
+public class <%= model.pascalName %>Controller {
+
+    private final <%= model.pascalName %>Service service;
+
+    public <%= model.pascalName %>Controller(<%= model.pascalName %>Service service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    public List<<%= model.pascalName %>> getAll() {
+        return service.findAll();
+    }
+
+    @GetMapping("/{id}")
+    public <%= model.pascalName %> getById(@PathVariable <%= idType %> id) {
+        return service.findById(id);
+    }
+
+    @PostMapping
+    public ResponseEntity<<%= model.pascalName %>> create(@Valid @RequestBody <%= model.pascalName %> payload) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(payload));
+    }
+
+    @PutMapping("/{id}")
+    public <%= model.pascalName %> update(@PathVariable <%= idType %> id, @Valid @RequestBody <%= model.pascalName %> payload) {
+        return service.update(id, payload);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable <%= idType %> id) {
+        service.deleteById(id);
+    }
+}

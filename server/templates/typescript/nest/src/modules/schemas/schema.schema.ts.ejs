@@ -1,8 +1,24 @@
-import * as mongoose from 'mongoose';
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { HydratedDocument<% if (model.fields.some((f) => f.type === 'Array' || f.type === 'Object')) { %>, Schema as MongooseSchema<% } %> } from 'mongoose';
 
-export const <%= capitalize(model.name) %>Schema = new mongoose.Schema({
-    <% model.fields.forEach(field=> { %>
-        <%= field.name %>: { type: <%= getMongooseType(field.type) %>, required: <%= field.required %>, unique: <%=
-                        field.unique %>, default: <%= field.default %> },
-                            <% }); %>
-                                }, { timestamps: true });
+export type <%= model.pascalName %>Document = HydratedDocument<<%= model.pascalName %>>;
+
+@Schema({ timestamps: true })
+export class <%= model.pascalName %> {
+<% model.fields.forEach((field) => {
+  const opts = [];
+  if (field.type === 'Array') opts.push('type: [MongooseSchema.Types.Mixed]');
+  if (field.type === 'Object') opts.push('type: MongooseSchema.Types.Mixed');
+  if (field.type === 'ObjectId') opts.push('type: MongooseSchema.Types.ObjectId');
+  if (field.required) opts.push('required: true');
+  if (field.unique) opts.push('unique: true');
+  const defaultVal = formatJsDefault(field);
+  if (defaultVal !== null) opts.push(`default: ${defaultVal}`);
+  const decoratorArg = opts.length > 0 ? `{ ${opts.join(', ')} }` : '';
+-%>
+  @Prop(<%- decoratorArg %>)
+  <%= field.camelName %><%= field.required ? '' : '?' %>: <%- getNestJSType(field.type) %>;
+<% }); -%>
+}
+
+export const <%= model.pascalName %>Schema = SchemaFactory.createForClass(<%= model.pascalName %>);

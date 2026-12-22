@@ -1,0 +1,35 @@
+{
+  "name": <%- JSON.stringify(projectSlug) %>,
+  "version": "1.0.0",
+  "description": <%- JSON.stringify(description) %>,
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+<% if (includeAuth) { -%>
+    "bcryptjs": "^3.0.3",
+<% } -%>
+    "cors": "^2.8.6",
+    "dotenv": "^17.2.4",
+    "express": "^5.2.1",
+    "helmet": "^8.1.0",
+<% if (includeAuth) { -%>
+    "jsonwebtoken": "^9.0.3",
+<% } -%>
+<% if (dbType === 'mongodb') { -%>
+    "mongoose": "^9.2.0"
+<% } else if (dbType === 'postgresql') { -%>
+    "pg": "^8.16.0",
+    "pg-hstore": "^2.3.4",
+    "sequelize": "^6.37.7"
+<% } else if (dbType === 'mysql') { -%>
+    "mysql2": "^3.14.0",
+    "sequelize": "^6.37.7"
+<% } -%>
+  }
+}

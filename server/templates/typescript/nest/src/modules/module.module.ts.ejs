@@ -1,15 +1,28 @@
 import { Module } from '@nestjs/common';
-import { <%= capitalize(model.name) %>Controller } from './<%= model.name.toLowerCase() %>.controller';
-        import { <%= capitalize(model.name) %>Service } from './<%= model.name.toLowerCase() %>.service';
-                import { <%= capitalize(model.name) %>Providers } from './<%= model.name.toLowerCase() %>.providers';
-                        import { DatabaseModule } from '../../database/database.module';
+<% if (dbType === 'mongodb') { -%>
+import { MongooseModule } from '@nestjs/mongoose';
+import { <%= model.pascalName %>, <%= model.pascalName %>Schema } from './schemas/<%= model.kebabName %>.schema';
+<% } else { -%>
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { <%= model.pascalName %> } from './entities/<%= model.kebabName %>.entity';
+<% } -%>
+<% if (model.crud) { -%>
+import { <%= model.pascalName %>Controller } from './<%= model.kebabName %>.controller';
+<% } -%>
+import { <%= model.pascalName %>Service } from './<%= model.kebabName %>.service';
 
-                        @Module({
-                        imports: [DatabaseModule],
-                        controllers: [<%= capitalize(model.name) %>Controller],
-                            providers: [
-                            <%= capitalize(model.name) %>Service,
-                                ...<%= capitalize(model.name) %>Providers,
-                                    ],
-                                    })
-                                    export class <%= capitalize(model.name) %>Module {}
+@Module({
+  imports: [
+<% if (dbType === 'mongodb') { -%>
+    MongooseModule.forFeature([{ name: <%= model.pascalName %>.name, schema: <%= model.pascalName %>Schema }]),
+<% } else { -%>
+    TypeOrmModule.forFeature([<%= model.pascalName %>]),
+<% } -%>
+  ],
+<% if (model.crud) { -%>
+  controllers: [<%= model.pascalName %>Controller],
+<% } -%>
+  providers: [<%= model.pascalName %>Service],
+  exports: [<%= model.pascalName %>Service],
+})
+export class <%= model.pascalName %>Module {}

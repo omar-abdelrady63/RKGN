@@ -156,7 +156,8 @@ const TEMPLATES = [
         tagline: 'Sessions, roles and permissions as a standalone API.',
         description: 'A focused authentication service with credential-bearing user records, role assignments and refresh-token-friendly fields.',
         language: 'typescript',
-        framework: 'express',
+        framework: 'nest',
+        includeAuth: true,
         database: { type: 'mongodb' },
         models: [
             {
@@ -242,6 +243,72 @@ const TEMPLATES = [
         ],
         tags: ['tasks', 'projects', 'php', 'laravel'],
         highlights: ['Status workflow fields', 'Assignee by email', 'Archive instead of delete']
+    },
+    {
+        id: 'ai-inference-api',
+        name: 'AI Inference API',
+        tagline: 'Async job queueing, prompt tracking and API keys with FastAPI.',
+        description: 'An async-first Python service for managing LLM inference jobs and scoped API keys with JWT-protected endpoints and automatic OpenAPI docs.',
+        language: 'python',
+        framework: 'fastapi',
+        includeAuth: true,
+        database: { type: 'postgresql' },
+        models: [
+            {
+                name: 'PromptJob',
+                crud: true,
+                fields: [
+                    { name: 'modelName', type: 'String', required: true, unique: false },
+                    { name: 'status', type: 'String', required: true, unique: false, default: 'queued' },
+                    { name: 'payload', type: 'Object', required: false, unique: false },
+                    { name: 'completedAt', type: 'Date', required: false, unique: false }
+                ]
+            },
+            {
+                name: 'ApiKey',
+                crud: true,
+                fields: [
+                    { name: 'label', type: 'String', required: true, unique: false },
+                    { name: 'keyPrefix', type: 'String', required: true, unique: true },
+                    { name: 'revoked', type: 'Boolean', required: false, unique: false, default: false }
+                ]
+            }
+        ],
+        tags: ['ai', 'fastapi', 'python', 'async'],
+        highlights: ['Async SQLAlchemy 2.0', 'JWT auth enabled by default', 'Pydantic v2 OpenAPI docs']
+    },
+    {
+        id: 'telemetry-ingest-api',
+        name: 'Telemetry Ingest API',
+        tagline: 'Low-latency sensor registry and readings built in Rust with Axum.',
+        description: 'A high-throughput Axum + SQLx backend for registering devices and ingesting structured telemetry payloads with minimal memory overhead.',
+        language: 'rust',
+        framework: 'axum',
+        includeAuth: false,
+        database: { type: 'postgresql' },
+        models: [
+            {
+                name: 'Sensor',
+                crud: true,
+                fields: [
+                    { name: 'serial', type: 'String', required: true, unique: true },
+                    { name: 'location', type: 'String', required: false, unique: false },
+                    { name: 'online', type: 'Boolean', required: false, unique: false, default: true }
+                ]
+            },
+            {
+                name: 'Reading',
+                crud: true,
+                fields: [
+                    { name: 'sensorSerial', type: 'String', required: true, unique: false },
+                    { name: 'metric', type: 'String', required: true, unique: false },
+                    { name: 'value', type: 'Number', required: true, unique: false, default: 0 },
+                    { name: 'recordedAt', type: 'Date', required: false, unique: false }
+                ]
+            }
+        ],
+        tags: ['rust', 'axum', 'telemetry', 'iot'],
+        highlights: ['Axum 0.8 + Tokio async runtime', 'Type-safe SQLx queries', 'Low-overhead JSON ingestion']
     }
 ];
 

@@ -1,0 +1,25 @@
+from django.contrib import admin
+<%
+const adminImports = models.map((m) => m.pascalName);
+if (includeAuth) adminImports.unshift('AuthAccount');
+-%>
+<% if (adminImports.length > 0) { -%>
+from .models import <%- adminImports.join(', ') %>
+<% if (includeAuth) { -%>
+
+
+@admin.register(AuthAccount)
+class AuthAccountAdmin(admin.ModelAdmin):
+    list_display = ("id", "email", "name", "created_at")
+<% } -%>
+<% models.forEach((model) => { -%>
+
+
+@admin.register(<%= model.pascalName %>)
+class <%= model.pascalName %>Admin(admin.ModelAdmin):
+    list_display = (<%- ['"id"', ...model.fields.slice(0, 4).map((f) => JSON.stringify(f.snakeName))].join(', ') %>)
+<% }); -%>
+<% } else { -%>
+
+# Register your models here.
+<% } -%>

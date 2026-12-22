@@ -1,0 +1,13 @@
+const express = require('express');
+const <%= model.camelName %>Controller = require('../controllers/<%= model.camelName %>Controller');
+
+const router = express.Router();
+
+router.get('/', <%= model.camelName %>Controller.list);
+router.get('/:id', <%= model.camelName %>Controller.getById);
+router.post('/', <%= model.camelName %>Controller.create);
+router.put('/:id', <%= model.camelName %>Controller.update);
+router.patch('/:id', <%= model.camelName %>Controller.update);
+router.delete('/:id', <%= model.camelName %>Controller.remove);
+
+module.exports = router;

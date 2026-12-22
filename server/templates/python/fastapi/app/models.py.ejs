@@ -1,0 +1,63 @@
+<% if (dbType === 'mongodb') { -%>
+from typing import Any
+
+<% if (includeAuth) { -%>
+AUTH_ACCOUNTS_COLLECTION = "auth_accounts"
+<% } -%>
+<% models.forEach((model) => { -%>
+<%= model.screamingName %>_COLLECTION = <%- JSON.stringify(model.pluralSnake) %>
+<% }); -%>
+
+
+def serialize_doc(doc: dict[str, Any]) -> dict[str, Any]:
+    result = dict(doc)
+    raw_id = result.pop("_id", None)
+    if raw_id is not None:
+        result["id"] = str(raw_id)
+    return result
+<% } else { -%>
+from datetime import datetime
+from sqlalchemy import Boolean, DateTime, Integer, JSON, LargeBinary, String, func
+from sqlalchemy.orm import Mapped, mapped_column
+from app.database import Base
+<% if (includeAuth) { -%>
+
+
+class AuthAccount(Base):
+    __tablename__ = "auth_accounts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(255), default="", nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+<% } -%>
+<% models.forEach((model) => {
+  const existingNames = new Set(model.fields.map((f) => f.snakeName));
+-%>
+
+
+class <%= model.pascalName %>(Base):
+    __tablename__ = <%- JSON.stringify(model.pluralSnake) %>
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+<% model.fields.forEach((field) => {
+  const saType = getSqlAlchemyType(field.type);
+  const pyType = field.type === 'Date' ? 'datetime' : (field.type === 'Buffer' ? 'bytes' : (field.type === 'Array' ? 'list' : (field.type === 'Object' ? 'dict' : (field.type === 'Number' ? 'int' : (field.type === 'Boolean' ? 'bool' : 'str')))));
+  const pyAnnotation = field.required ? pyType : `${pyType} | None`;
+  const args = [saType];
+  if (field.unique) args.push('unique=True');
+  args.push(`nullable=${field.required ? 'False' : 'True'}`);
+  const pyDefault = formatPythonDefault(field);
+  if (pyDefault !== null) args.push(`default=${pyDefault}`);
+-%>
+    <%= field.snakeName %>: Mapped[<%- pyAnnotation %>] = mapped_column(<%- args.join(', ') %>)
+<% }); -%>
+<% if (!existingNames.has('created_at')) { -%>
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+<% } -%>
+<% if (!existingNames.has('updated_at')) { -%>
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+<% } -%>
+<% }); -%>
+<% } -%>

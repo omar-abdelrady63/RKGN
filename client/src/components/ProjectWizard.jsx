@@ -44,6 +44,7 @@ export default function ProjectWizard({ initialData, isEditMode = false }) {
     language: 'javascript',
     framework: 'express',
     useDRF: false,
+    includeAuth: false,
     database: { type: 'mongodb' },
     models: [],
   };
@@ -352,6 +353,11 @@ export default function ProjectWizard({ initialData, isEditMode = false }) {
                 mono: false,
               },
               { label: 'DATABASE', value: `${dbMeta.label} :${dbMeta.port}`, mono: true },
+              {
+                label: 'AUTH',
+                value: formData.includeAuth ? 'JWT Bearer' : 'Disabled',
+                mono: true,
+              },
               {
                 label: 'MODELS',
                 value: `${formData.models.length} ${formData.models.length === 1 ? 'entity' : 'entities'}`,

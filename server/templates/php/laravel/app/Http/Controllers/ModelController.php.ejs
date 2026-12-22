@@ -2,58 +2,67 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\<%= capitalize(model.name) %>;
+use App\Models\<%= model.pascalName %>;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
-class <%= capitalize(model.name) %>Controller extends Controller
+class <%= model.pascalName %>Controller extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(): JsonResponse
     {
-        return <%= capitalize(model.name) %>::all();
+        return response()->json(<%= model.pascalName %>::query()->latest()->paginate(25));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            <% model.fields.forEach(function(field) { %>
-            <% if (field.required) { %>
-            '<%= field.name %>' => 'required',
-            <% } %>
-            <% }); %>
+<% model.fields.forEach((field) => {
+  const rules = [field.required ? 'required' : 'nullable', getLaravelValidationType(field.type)];
+  if (field.type === 'String') rules.push('max:255');
+  if (field.unique && dbType !== 'mongodb') rules.push(`unique:${model.pluralSnake},${field.snakeName}`);
+-%>
+            '<%= field.snakeName %>' => [<%- rules.map((r) => `'${r}'`).join(', ') %>],
+<% }); -%>
         ]);
 
-        return <%= capitalize(model.name) %>::create($request->all());
+        $item = <%= model.pascalName %>::create($validated);
+
+        return response()->json($item, 201);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(string $id): JsonResponse
     {
-        return <%= capitalize(model.name) %>::findOrFail($id);
+        return response()->json(<%= model.pascalName %>::findOrFail($id));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function update(Request $request, string $id): JsonResponse
     {
-        $<%= model.name.toLowerCase() %> = <%= capitalize(model.name) %>::findOrFail($id);
-        $<%= model.name.toLowerCase() %>->update($request->all());
-        return $<%= model.name.toLowerCase() %>;
+        $item = <%= model.pascalName %>::findOrFail($id);
+
+        $validated = $request->validate([
+<% model.fields.forEach((field) => {
+  const rules = ['sometimes', field.required ? 'required' : 'nullable', getLaravelValidationType(field.type)];
+  if (field.type === 'String') rules.push('max:255');
+  if (field.unique && dbType !== 'mongodb') {
+    rules.push(`unique:${model.pluralSnake},${field.snakeName},'.$item->id`);
+-%>
+            '<%= field.snakeName %>' => ['sometimes', '<%= field.required ? 'required' : 'nullable' %>', '<%= getLaravelValidationType(field.type) %>'<% if (field.type === 'String') { %>, 'max:255'<% } %>, 'unique:<%= model.pluralSnake %>,<%= field.snakeName %>,' . $item->id],
+<% } else { -%>
+            '<%= field.snakeName %>' => [<%- rules.map((r) => `'${r}'`).join(', ') %>],
+<% } -%>
+<% }); -%>
+        ]);
+
+        $item->update($validated);
+
+        return response()->json($item);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(string $id): Response
     {
-        return <%= capitalize(model.name) %>::destroy($id);
+        <%= model.pascalName %>::findOrFail($id)->delete();
+
+        return response()->noContent();
     }
 }

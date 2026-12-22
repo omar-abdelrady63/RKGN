@@ -1,0 +1,76 @@
+from datetime import UTC, datetime, timedelta
+from functools import wraps
+import jwt
+from django.conf import settings
+from django.http import JsonResponse
+from .models import AuthAccount
+<% if (useDRF) { -%>
+from rest_framework import authentication, exceptions
+<% } -%>
+
+
+class AuthenticatedAccount:
+    def __init__(self, account: AuthAccount):
+        self.account = account
+        self.id = str(account.pk)
+        self.email = account.email
+        self.name = account.name
+        self.is_authenticated = True
+
+
+def create_access_token(account: AuthAccount) -> str:
+    now = datetime.now(UTC)
+    payload = {
+        "sub": str(account.pk),
+        "email": account.email,
+        "iat": now,
+        "exp": now + timedelta(minutes=settings.JWT_EXPIRE_MINUTES),
+    }
+    return jwt.encode(payload, settings.JWT_SECRET, algorithm="HS256")
+
+
+def decode_access_token(token: str) -> dict:
+    return jwt.decode(token, settings.JWT_SECRET, algorithms=["HS256"])
+
+
+def _extract_bearer_token(request) -> str | None:
+    header = request.headers.get("Authorization", "")
+    if not header.startswith("Bearer "):
+        return None
+    return header[7:].strip() or None
+
+
+def jwt_required(view_func):
+    @wraps(view_func)
+    def wrapped(request, *args, **kwargs):
+        token = _extract_bearer_token(request)
+        if not token:
+            return JsonResponse({"message": "Missing authorization token"}, status=401)
+        try:
+            payload = decode_access_token(token)
+            account = AuthAccount.objects.filter(pk=payload.get("sub")).first()
+        except jwt.PyJWTError:
+            return JsonResponse({"message": "Invalid or expired token"}, status=401)
+        if not account:
+            return JsonResponse({"message": "Account not found"}, status=401)
+        request.auth_account = account
+        return view_func(request, *args, **kwargs)
+
+    return wrapped
+<% if (useDRF) { -%>
+
+
+class JWTAuthentication(authentication.BaseAuthentication):
+    def authenticate(self, request):
+        token = _extract_bearer_token(request)
+        if not token:
+            return None
+        try:
+            payload = decode_access_token(token)
+        except jwt.PyJWTError as exc:
+            raise exceptions.AuthenticationFailed("Invalid or expired token") from exc
+        account = AuthAccount.objects.filter(pk=payload.get("sub")).first()
+        if not account:
+            raise exceptions.AuthenticationFailed("Account not found")
+        return (AuthenticatedAccount(account), token)
+<% } -%>

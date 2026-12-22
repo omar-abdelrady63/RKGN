@@ -1,21 +1,32 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-<% if (project.models && project.models.length > 0) { %>
-<% project.models.forEach(function(model) { %>
-use App\Http\Controllers\<%= capitalize(model.name) %>Controller;
-<% }); %>
-<% } %>
+<% if (includeAuth) { -%>
+use App\Http\Controllers\AuthController;
+use App\Http\Middleware\JwtAuthenticate;
+<% } -%>
+<% const crudModels = models.filter((m) => m.crud); -%>
+<% crudModels.forEach((model) => { -%>
+use App\Http\Controllers\<%= model.pascalName %>Controller;
+<% }); -%>
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+Route::get('/health', fn () => response()->json([
+    'status' => 'ok',
+    'service' => <%- JSON.stringify(projectSlug) %>,
+]));
 
-<% if (project.models && project.models.length > 0) { %>
-<% project.models.forEach(function(model) { %>
-<% if (model.crud) { %>
-Route::apiResource('<%= model.name.toLowerCase() %>s', <%= capitalize(model.name) %>Controller::class);
-<% } %>
-<% }); %>
-<% } %>
+<% if (includeAuth) { -%>
+Route::post('/auth/register', [AuthController::class, 'register']);
+Route::post('/auth/login', [AuthController::class, 'login']);
+
+Route::middleware(JwtAuthenticate::class)->group(function () {
+    Route::get('/auth/me', [AuthController::class, 'me']);
+<% crudModels.forEach((model) => { -%>
+    Route::apiResource('<%= model.pluralKebab %>', <%= model.pascalName %>Controller::class);
+<% }); -%>
+});
+<% } else { -%>
+<% crudModels.forEach((model) => { -%>
+Route::apiResource('<%= model.pluralKebab %>', <%= model.pascalName %>Controller::class);
+<% }); -%>
+<% } -%>

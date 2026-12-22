@@ -1,7 +1,0 @@
-from django.contrib import admin
-from .models import *
-
-# Register your models here.
-<% project.models.forEach(function(model) { %>
-    admin.site.register(<%= model.name %>)
-        <% }); %>

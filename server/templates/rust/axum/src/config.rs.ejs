@@ -1,0 +1,49 @@
+use std::env;
+
+#[derive(Clone, Debug)]
+pub struct Config {
+    pub port: u16,
+<% if (dbType === 'mongodb') { -%>
+    pub mongodb_uri: String,
+    pub db_name: String,
+<% } else { -%>
+    pub database_url: String,
+<% } -%>
+<% if (includeAuth) { -%>
+    pub jwt_secret: String,
+    pub jwt_expires_hours: i64,
+<% } -%>
+}
+
+impl Config {
+    pub fn from_env() -> Self {
+        let port = env::var("PORT")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(8080);
+
+        Self {
+            port,
+<% if (dbType === 'mongodb') { -%>
+            mongodb_uri: env::var("MONGODB_URI")
+                .unwrap_or_else(|_| "mongodb://localhost:27017".to_string()),
+            db_name: env::var("DB_NAME")
+                .unwrap_or_else(|_| "<%= dbName %>".to_string()),
+<% } else if (dbType === 'postgresql') { -%>
+            database_url: env::var("DATABASE_URL")
+                .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/<%= dbName %>".to_string()),
+<% } else { -%>
+            database_url: env::var("DATABASE_URL")
+                .unwrap_or_else(|_| "mysql://root:@localhost:3306/<%= dbName %>".to_string()),
+<% } -%>
+<% if (includeAuth) { -%>
+            jwt_secret: env::var("JWT_SECRET")
+                .unwrap_or_else(|_| "dev-insecure-secret-change-me".to_string()),
+            jwt_expires_hours: env::var("JWT_EXPIRES_HOURS")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(168),
+<% } -%>
+        }
+    }
+}

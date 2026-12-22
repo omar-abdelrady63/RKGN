@@ -1,0 +1,254 @@
+use axum::{
+    extract::{Path, State},
+    http::StatusCode,
+    Json,
+};
+<% if (includeAuth) { -%>
+use crate::auth::AuthUser;
+<% } -%>
+use crate::error::AppError;
+use crate::models::<%= model.snakeName %>::{Create<%= model.pascalName %>, <%= model.pascalName %>, Update<%= model.pascalName %>};
+use crate::state::AppState;
+<% if (dbType === 'mongodb') { -%>
+use chrono::Utc;
+use futures::TryStreamExt;
+use mongodb::bson::{doc, oid::ObjectId};
+
+const COLLECTION: &str = "<%= model.pluralSnake %>";
+
+pub async fn list(
+<% if (includeAuth) { -%>
+    _auth: AuthUser,
+<% } -%>
+    State(state): State<AppState>,
+) -> Result<Json<Vec<<%= model.pascalName %>>>, AppError> {
+    let collection = state.db.collection::<<%= model.pascalName %>>(COLLECTION);
+    let cursor = collection.find(doc! {}).await?;
+    let items: Vec<<%= model.pascalName %>> = cursor.try_collect().await?;
+    Ok(Json(items))
+}
+
+pub async fn get_by_id(
+<% if (includeAuth) { -%>
+    _auth: AuthUser,
+<% } -%>
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<<%= model.pascalName %>>, AppError> {
+    let oid = ObjectId::parse_str(&id).map_err(|_| AppError::BadRequest("Invalid ObjectId".to_string()))?;
+    let collection = state.db.collection::<<%= model.pascalName %>>(COLLECTION);
+    let item = collection
+        .find_one(doc! { "_id": oid })
+        .await?
+        .ok_or_else(|| AppError::NotFound("<%= model.pascalName %> not found".to_string()))?;
+    Ok(Json(item))
+}
+
+pub async fn create(
+<% if (includeAuth) { -%>
+    _auth: AuthUser,
+<% } -%>
+    State(state): State<AppState>,
+    Json(payload): Json<Create<%= model.pascalName %>>,
+) -> Result<(StatusCode, Json<<%= model.pascalName %>>), AppError> {
+    let now = Utc::now();
+    let item = <%= model.pascalName %> {
+        id: Some(ObjectId::new()),
+<% model.fields.forEach((field) => { -%>
+        <%= field.snakeName %>: payload.<%= field.snakeName %>,
+<% }); -%>
+<% const existingSnake = new Set(model.fields.map((f) => f.snakeName)); -%>
+<% if (!existingSnake.has('created_at')) { -%>
+        created_at: now,
+<% } -%>
+<% if (!existingSnake.has('updated_at')) { -%>
+        updated_at: now,
+<% } -%>
+    };
+    let collection = state.db.collection::<<%= model.pascalName %>>(COLLECTION);
+    collection.insert_one(&item).await?;
+    Ok((StatusCode::CREATED, Json(item)))
+}
+
+pub async fn update(
+<% if (includeAuth) { -%>
+    _auth: AuthUser,
+<% } -%>
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(payload): Json<Update<%= model.pascalName %>>,
+) -> Result<Json<<%= model.pascalName %>>, AppError> {
+    let oid = ObjectId::parse_str(&id).map_err(|_| AppError::BadRequest("Invalid ObjectId".to_string()))?;
+    let collection = state.db.collection::<<%= model.pascalName %>>(COLLECTION);
+    let mut existing = collection
+        .find_one(doc! { "_id": oid })
+        .await?
+        .ok_or_else(|| AppError::NotFound("<%= model.pascalName %> not found".to_string()))?;
+
+<% model.fields.forEach((field) => { -%>
+    if let Some(value) = payload.<%= field.snakeName %> {
+        existing.<%= field.snakeName %> = <%- field.required ? 'value' : 'Some(value)' %>;
+    }
+<% }); -%>
+<% if (!existingSnake.has('updated_at')) { -%>
+    existing.updated_at = Utc::now();
+<% } -%>
+
+    collection.replace_one(doc! { "_id": oid }, &existing).await?;
+    Ok(Json(existing))
+}
+
+pub async fn remove(
+<% if (includeAuth) { -%>
+    _auth: AuthUser,
+<% } -%>
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<StatusCode, AppError> {
+    let oid = ObjectId::parse_str(&id).map_err(|_| AppError::BadRequest("Invalid ObjectId".to_string()))?;
+    let collection = state.db.collection::<<%= model.pascalName %>>(COLLECTION);
+    let deleted = collection.delete_one(doc! { "_id": oid }).await?;
+    if deleted.deleted_count == 0 {
+        return Err(AppError::NotFound("<%= model.pascalName %> not found".to_string()));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+<% } else {
+  const existingSnake = new Set(model.fields.map((f) => f.snakeName));
+  const selectCols = ['id', ...model.fields.map((f) => f.snakeName)];
+  if (!existingSnake.has('created_at')) selectCols.push('created_at');
+  if (!existingSnake.has('updated_at')) selectCols.push('updated_at');
+  const insertCols = model.fields.map((f) => f.snakeName);
+  const pgInsertPlaceholders = insertCols.map((_, i) => `$${i + 1}`).join(', ');
+  const myInsertPlaceholders = insertCols.map(() => '?').join(', ');
+  const pgUpdateSets = insertCols.map((c, i) => `${c} = $${i + 1}`).join(', ');
+  const myUpdateSets = insertCols.map((c) => `${c} = ?`).join(', ');
+-%>
+pub async fn list(
+<% if (includeAuth) { -%>
+    _auth: AuthUser,
+<% } -%>
+    State(state): State<AppState>,
+) -> Result<Json<Vec<<%= model.pascalName %>>>, AppError> {
+    let items = sqlx::query_as::<<%= dbType === 'postgresql' ? '_, ' : '_, ' %><%= model.pascalName %>>(
+        "SELECT <%= selectCols.join(', ') %> FROM <%= model.pluralSnake %> ORDER BY id DESC"
+    )
+    .fetch_all(&state.db)
+    .await?;
+    Ok(Json(items))
+}
+
+pub async fn get_by_id(
+<% if (includeAuth) { -%>
+    _auth: AuthUser,
+<% } -%>
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+) -> Result<Json<<%= model.pascalName %>>, AppError> {
+    let item = sqlx::query_as::<_, <%= model.pascalName %>>(
+        "SELECT <%= selectCols.join(', ') %> FROM <%= model.pluralSnake %> WHERE id = <%= dbType === 'postgresql' ? '$1' : '?' %>"
+    )
+    .bind(id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or_else(|| AppError::NotFound("<%= model.pascalName %> not found".to_string()))?;
+    Ok(Json(item))
+}
+
+pub async fn create(
+<% if (includeAuth) { -%>
+    _auth: AuthUser,
+<% } -%>
+    State(state): State<AppState>,
+    Json(payload): Json<Create<%= model.pascalName %>>,
+) -> Result<(StatusCode, Json<<%= model.pascalName %>>), AppError> {
+<% if (dbType === 'postgresql') { -%>
+    let mut query = sqlx::query_as::<_, <%= model.pascalName %>>(
+        "INSERT INTO <%= model.pluralSnake %> (<%= insertCols.join(', ') %>) VALUES (<%= pgInsertPlaceholders %>) RETURNING <%= selectCols.join(', ') %>"
+    );
+<% model.fields.forEach((field) => { -%>
+    query = query.bind(payload.<%= field.snakeName %>);
+<% }); -%>
+    let item = query.fetch_one(&state.db).await?;
+    Ok((StatusCode::CREATED, Json(item)))
+<% } else { -%>
+    let mut query = sqlx::query(
+        "INSERT INTO <%= model.pluralSnake %> (<%= insertCols.join(', ') %>) VALUES (<%= myInsertPlaceholders %>)"
+    );
+<% model.fields.forEach((field) => { -%>
+    query = query.bind(payload.<%= field.snakeName %>);
+<% }); -%>
+    let res = query.execute(&state.db).await?;
+    let id = res.last_insert_id() as i64;
+    let item = sqlx::query_as::<_, <%= model.pascalName %>>(
+        "SELECT <%= selectCols.join(', ') %> FROM <%= model.pluralSnake %> WHERE id = ?"
+    )
+    .bind(id)
+    .fetch_one(&state.db)
+    .await?;
+    Ok((StatusCode::CREATED, Json(item)))
+<% } -%>
+}
+
+pub async fn update(
+<% if (includeAuth) { -%>
+    _auth: AuthUser,
+<% } -%>
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    Json(payload): Json<Update<%= model.pascalName %>>,
+) -> Result<Json<<%= model.pascalName %>>, AppError> {
+    let existing = sqlx::query_as::<_, <%= model.pascalName %>>(
+        "SELECT <%= selectCols.join(', ') %> FROM <%= model.pluralSnake %> WHERE id = <%= dbType === 'postgresql' ? '$1' : '?' %>"
+    )
+    .bind(id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or_else(|| AppError::NotFound("<%= model.pascalName %> not found".to_string()))?;
+
+<% if (dbType === 'postgresql') { -%>
+    let mut query = sqlx::query_as::<_, <%= model.pascalName %>>(
+        "UPDATE <%= model.pluralSnake %> SET <%= pgUpdateSets %><% if (!existingSnake.has('updated_at')) { %>, updated_at = NOW()<% } %> WHERE id = $<%= insertCols.length + 1 %> RETURNING <%= selectCols.join(', ') %>"
+    );
+<% model.fields.forEach((field) => { -%>
+    query = query.bind(<%- field.required ? `payload.${field.snakeName}.unwrap_or(existing.${field.snakeName})` : `payload.${field.snakeName}.or(existing.${field.snakeName})` %>);
+<% }); -%>
+    let item = query.bind(id).fetch_one(&state.db).await?;
+    Ok(Json(item))
+<% } else { -%>
+    let mut query = sqlx::query(
+        "UPDATE <%= model.pluralSnake %> SET <%= myUpdateSets %><% if (!existingSnake.has('updated_at')) { %>, updated_at = CURRENT_TIMESTAMP<% } %> WHERE id = ?"
+    );
+<% model.fields.forEach((field) => { -%>
+    query = query.bind(<%- field.required ? `payload.${field.snakeName}.unwrap_or(existing.${field.snakeName})` : `payload.${field.snakeName}.or(existing.${field.snakeName})` %>);
+<% }); -%>
+    query.bind(id).execute(&state.db).await?;
+    let item = sqlx::query_as::<_, <%= model.pascalName %>>(
+        "SELECT <%= selectCols.join(', ') %> FROM <%= model.pluralSnake %> WHERE id = ?"
+    )
+    .bind(id)
+    .fetch_one(&state.db)
+    .await?;
+    Ok(Json(item))
+<% } -%>
+}
+
+pub async fn remove(
+<% if (includeAuth) { -%>
+    _auth: AuthUser,
+<% } -%>
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+) -> Result<StatusCode, AppError> {
+    let result = sqlx::query(
+        "DELETE FROM <%= model.pluralSnake %> WHERE id = <%= dbType === 'postgresql' ? '$1' : '?' %>"
+    )
+    .bind(id)
+    .execute(&state.db)
+    .await?;
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound("<%= model.pascalName %> not found".to_string()));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+<% } -%>

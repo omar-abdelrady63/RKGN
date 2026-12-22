@@ -6,25 +6,26 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create('<%= model.name.toLowerCase() %>s', function (Blueprint $table) {
+        Schema::create('<%= model.pluralSnake %>', function (Blueprint $table) {
             $table->id();
-            <% model.fields.forEach(function(field) { %>
-            $table-><%= getLaravelFieldType(field.type, field.name) %>('<%= field.name %>')<% if (!field.required) { %>->nullable()<% } %><% if (field.unique) { %>->unique()<% } %>;
-            <% }); %>
+<% model.fields.forEach((field) => {
+  const colType = getLaravelFieldType(field.type);
+  const defaultVal = formatPhpDefault(field);
+  let chain = `$table->${colType}('${field.snakeName}')`;
+  if (!field.required) chain += '->nullable()';
+  if (field.unique) chain += '->unique()';
+  if (defaultVal !== null) chain += `->default(${defaultVal})`;
+-%>
+            <%- chain %>;
+<% }); -%>
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('<%= model.name.toLowerCase() %>s');
+        Schema::dropIfExists('<%= model.pluralSnake %>');
     }
 };

@@ -6,7 +6,7 @@ const SEO = ({ title, description, keywords, image, url, type = 'website' }) => 
     const siteTitle = 'RKGN';
     const fullTitle = title ? `${title} | ${siteTitle}` : siteTitle;
     const metaDescription = description || 'Generate production-ready backend projects in seconds with RKGN.';
-    const metaKeywords = keywords || 'backend generator, nodejs, express, nestjs, spring boot, django, laravel';
+    const metaKeywords = keywords || 'backend generator, nodejs, express, nestjs, spring boot, django, fastapi, laravel, asp.net core, rust, axum';
     const metaImage = image || 'https://rkgn.vercel.app/og-image.jpg';
     const metaUrl = url || 'https://rkgn.vercel.app/';
 

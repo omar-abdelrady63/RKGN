@@ -1,0 +1,32 @@
+<% if (dbType === 'mongodb') { -%>
+const mongoose = require('mongoose');
+
+const authAccountSchema = new mongoose.Schema(
+  {
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    name: { type: String, trim: true, default: '' },
+    passwordHash: { type: String, required: true },
+  },
+  { collection: 'auth_accounts', timestamps: true }
+);
+
+module.exports = mongoose.model('AuthAccount', authAccountSchema);
+<% } else { -%>
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/database');
+
+const AuthAccount = sequelize.define(
+  'AuthAccount',
+  {
+    email: { type: DataTypes.STRING, allowNull: false, unique: true },
+    name: { type: DataTypes.STRING, allowNull: false, defaultValue: '' },
+    passwordHash: { type: DataTypes.STRING, allowNull: false, field: 'password_hash' },
+  },
+  {
+    tableName: 'auth_accounts',
+    timestamps: true,
+  }
+);
+
+module.exports = AuthAccount;
+<% } -%>

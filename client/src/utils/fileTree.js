@@ -29,6 +29,7 @@ export const getLanguageFromFilename = (filename) => {
     sql: 'sql',
     yaml: 'yaml',
     yml: 'yaml',
+    toml: 'ini',
     xml: 'xml',
     sh: 'shell',
     bash: 'shell',
