@@ -8,23 +8,17 @@ import {
   CircularProgress,
   IconButton,
   Button,
-  Collapse,
   Tooltip,
   TextField,
   InputAdornment,
   useMediaQuery,
   Drawer,
-  Stack,
   Snackbar,
+  Alert,
   useTheme,
 } from '@mui/material';
 import {
-  Folder,
-  FolderOpen,
-  FileCode2,
   Download,
-  ChevronRight,
-  ChevronDown,
   Search,
   PanelLeft,
   Copy,
@@ -34,118 +28,20 @@ import {
   Sun,
   Moon,
   Link2Off,
+  X,
 } from 'lucide-react';
 import Editor from '@monaco-editor/react';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 import { getSharedProject } from '../services/api';
 import { getStackMeta, getDatabaseMeta } from '../data/stacks';
-import { buildFileTree, sortFileNodes, getLanguageFromFilename } from '../utils/fileTree';
+import { buildFileTree, getLanguageFromFilename } from '../utils/fileTree';
 import ColorModeContext from '../context/ColorModeContext';
 import AuthContext from '../context/AuthContext';
 import BrandMark from '../components/common/BrandMark';
+import RepoFileTree from '../components/ide/RepoFileTree';
 import SEO from '../components/SEO';
-import { FONT_MONO } from '../theme/tokens';
-
-function ReadOnlyTreeItem({ item, onSelect, selectedPath, depth = 0, tokens }) {
-  const [open, setOpen] = useState(depth < 1);
-  const children = useMemo(() => sortFileNodes(item.children), [item.children]);
-  const hasChildren = children.length > 0;
-  const isSelected = item.path === selectedPath;
-
-  const handleClick = () => {
-    if (item.type === 'folder') {
-      setOpen((prev) => !prev);
-    } else {
-      onSelect(item);
-    }
-  };
-
-  return (
-    <>
-      <ListItemButton
-        selected={isSelected}
-        onClick={handleClick}
-        sx={{
-          pl: `${10 + depth * 14}px`,
-          pr: 1.25,
-          py: 0.45,
-          minHeight: 30,
-          borderRadius: '6px',
-          mx: 0.75,
-          mb: 0.25,
-          color: isSelected ? tokens.textPrimary : tokens.textSecondary,
-          backgroundColor: isSelected ? `${tokens.accentSubtle} !important` : 'transparent',
-          '&:hover': {
-            backgroundColor: isSelected ? tokens.accentSubtle : tokens.bgRaised,
-            color: tokens.textPrimary,
-          },
-        }}
-      >
-        <Box
-          sx={{
-            width: 14,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            mr: 0.5,
-            color: tokens.textMuted,
-            flexShrink: 0,
-          }}
-        >
-          {item.type === 'folder' &&
-            (open ? <ChevronDown size={13} strokeWidth={1.7} /> : <ChevronRight size={13} strokeWidth={1.7} />)}
-        </Box>
-        <Box
-          sx={{
-            width: 16,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            mr: 0.85,
-            color: item.type === 'folder' ? tokens.accentText : isSelected ? tokens.accentText : tokens.textMuted,
-            flexShrink: 0,
-          }}
-        >
-          {item.type === 'folder' ? (
-            open ? <FolderOpen size={14} strokeWidth={1.6} /> : <Folder size={14} strokeWidth={1.6} />
-          ) : (
-            <FileCode2 size={14} strokeWidth={1.6} />
-          )}
-        </Box>
-        <Typography
-          sx={{
-            fontFamily: FONT_MONO,
-            fontSize: '0.78rem',
-            fontWeight: isSelected ? 500 : 400,
-            color: 'inherit',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {item.name}
-        </Typography>
-      </ListItemButton>
-      {hasChildren && (
-        <Collapse in={open} timeout="auto" unmountOnExit>
-          <List component="div" disablePadding>
-            {children.map((child) => (
-              <ReadOnlyTreeItem
-                key={child.path}
-                item={child}
-                onSelect={onSelect}
-                selectedPath={selectedPath}
-                depth={depth + 1}
-                tokens={tokens}
-              />
-            ))}
-          </List>
-        </Collapse>
-      )}
-    </>
-  );
-}
+import { FONT_MONO, getStackColor } from '../theme/tokens';
 
 const formatExpiry = (iso) => {
   if (!iso) return '';
@@ -163,9 +59,10 @@ export default function SharedProject() {
   const { token } = useParams();
   const theme = useTheme();
   const t = theme.palette.rkgn;
-  const isDark = theme.palette.mode === 'dark';
+  const mode = theme.palette.mode;
+  const isDark = mode === 'dark';
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const { mode, toggleColorMode } = useContext(ColorModeContext);
+  const { toggleColorMode } = useContext(ColorModeContext);
   const { isAuthenticated } = useContext(AuthContext);
 
   const [project, setProject] = useState(null);
@@ -193,21 +90,18 @@ export default function SharedProject() {
       })
       .catch((err) => {
         if (!active) return;
-        const msg = err.response?.data?.message || 'This share link is invalid or has expired.';
         setProject(null);
         setFiles([]);
         setSelectedFile(null);
-        setError(msg);
+        setError(err.response?.data?.message || 'This share link is invalid or has expired.');
         setLoadedToken(token);
       });
-
     return () => {
       active = false;
     };
   }, [token]);
 
   const loading = loadedToken !== token;
-
   const fileTree = useMemo(() => buildFileTree(files), [files]);
 
   const filteredFiles = useMemo(() => {
@@ -238,25 +132,15 @@ export default function SharedProject() {
   const handleDownloadFile = () => {
     if (!selectedFile) return;
     const blob = new Blob([selectedFile.content ?? ''], { type: 'text/plain' });
-    const name = selectedFile.path.split('/').pop() || 'file.txt';
-    saveAs(blob, name);
+    saveAs(blob, selectedFile.path.split('/').pop() || 'file.txt');
   };
 
   if (loading) {
     return (
-      <Box
-        sx={{
-          height: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 1.5,
-          backgroundColor: t.bgBase,
-        }}
-      >
-        <CircularProgress size={24} />
-        <Typography sx={{ fontSize: '0.875rem', color: t.textSecondary }}>
-          Loading shared preview...
+      <Box sx={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1.5, bgcolor: t.bgBase }}>
+        <CircularProgress size={20} />
+        <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.8rem', color: t.textSecondary }}>
+          Loading shared preview…
         </Typography>
       </Box>
     );
@@ -264,98 +148,40 @@ export default function SharedProject() {
 
   if (error || !project) {
     return (
-      <Box
-        sx={{
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: t.bgBase,
-          px: 2,
-        }}
-      >
-        <SEO title="Share unavailable" description="Shared project preview link is unavailable or expired." />
-        <Box
-          sx={{
-            maxWidth: 440,
-            width: '100%',
-            p: 4,
-            borderRadius: '14px',
-            backgroundColor: t.bgSurface,
-            border: `1px solid ${t.borderSubtle}`,
-            textAlign: 'center',
-          }}
-        >
-          <Box
-            sx={{
-              width: 44,
-              height: 44,
-              borderRadius: '10px',
-              backgroundColor: t.bgRaised,
-              border: `1px solid ${t.borderSubtle}`,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: t.textMuted,
-              mb: 2,
-            }}
-          >
-            <Link2Off size={20} strokeWidth={1.6} />
-          </Box>
-          <Typography variant="h6" sx={{ fontWeight: 500, color: t.textPrimary, mb: 0.75 }}>
-            Preview link unavailable
-          </Typography>
-          <Typography sx={{ fontSize: '0.875rem', color: t.textSecondary, mb: 3, lineHeight: 1.55 }}>
-            {error || 'This read-only preview link has expired or been revoked by its owner.'}
-          </Typography>
-          <Stack direction="row" spacing={1.25} justifyContent="center">
-            <Button component={Link} to="/" variant="outlined" size="small">
-              Home
-            </Button>
-            <Button component={Link} to="/templates" variant="contained" size="small">
-              Browse templates
-            </Button>
-          </Stack>
-        </Box>
+      <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', p: 3, bgcolor: t.bgBase, textAlign: 'center' }}>
+        <Link2Off size={28} strokeWidth={1.6} color={t.textMuted} style={{ marginBottom: 16 }} />
+        <Typography variant="h5" sx={{ fontWeight: 600, color: t.textPrimary, mb: 1 }}>
+          Share link unavailable
+        </Typography>
+        <Typography sx={{ fontSize: '0.875rem', color: t.textSecondary, maxWidth: '42ch', mb: 3 }}>
+          {error || 'This preview link has expired or been revoked.'}
+        </Typography>
+        <Button component={Link} to="/" variant="contained">
+          Return to RKGN
+        </Button>
       </Box>
     );
   }
 
   const stackMeta = getStackMeta(project.framework || project.language);
   const dbMeta = getDatabaseMeta(project.database?.type);
+  const stackColor = getStackColor(stackMeta.framework, mode);
 
-  const explorerContent = (
-    <Box
-      sx={{
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        backgroundColor: t.bgCanvas,
-      }}
-    >
-      <Box
-        sx={{
-          px: 1.75,
-          py: 1.25,
-          borderBottom: `1px solid ${t.borderSubtle}`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Typography sx={{ fontSize: '0.8125rem', fontWeight: 500, color: t.textPrimary }}>
-          Explorer
+  const explorer = (
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', bgcolor: t.bgCanvas }}>
+      <Box sx={{ px: 1.75, py: 1.15, borderBottom: `1px solid ${t.borderSubtle}`, display: 'flex', justifyContent: 'space-between' }}>
+        <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.68rem', letterSpacing: '0.07em', color: t.textMuted }}>
+          EXPLORER
         </Typography>
-        <Typography className="tabular-nums" sx={{ fontFamily: FONT_MONO, fontSize: '0.7rem', color: t.textMuted }}>
+        <Typography className="tabular-nums" sx={{ fontFamily: FONT_MONO, fontSize: '0.68rem', color: t.textMuted }}>
           {files.length} files
         </Typography>
       </Box>
-
       <Box sx={{ p: 1.25, borderBottom: `1px solid ${t.borderSubtle}` }}>
         <TextField
           fullWidth
           size="small"
-          placeholder="Filter files"
+          placeholder="Filter files…"
           value={fileSearch}
           onChange={(e) => setFileSearch(e.target.value)}
           InputProps={{
@@ -364,100 +190,61 @@ export default function SharedProject() {
                 <Search size={13} strokeWidth={1.6} color={t.textMuted} />
               </InputAdornment>
             ),
-            sx: { fontSize: '0.8rem', height: 32, backgroundColor: t.bgSurface },
+            endAdornment: fileSearch ? (
+              <InputAdornment position="end">
+                <IconButton size="small" aria-label="Clear filter" onClick={() => setFileSearch('')} edge="end">
+                  <X size={12} />
+                </IconButton>
+              </InputAdornment>
+            ) : null,
+            sx: { fontSize: '0.78rem', height: 32, fontFamily: FONT_MONO },
           }}
         />
       </Box>
-
-      <Box sx={{ flexGrow: 1, overflowY: 'auto', py: 1 }}>
+      <Box sx={{ flexGrow: 1, overflowY: 'auto' }}>
         {fileSearch.trim() ? (
-          filteredFiles.length === 0 ? (
-            <Typography sx={{ px: 2, py: 2, fontSize: '0.78rem', color: t.textMuted }}>
-              No files match &ldquo;{fileSearch}&rdquo;
-            </Typography>
-          ) : (
-            <List component="nav" dense disablePadding>
-              {filteredFiles.map((file) => {
-                const isSelected = file.path === selectedFile?.path;
-                return (
-                  <ListItemButton
-                    key={file.path}
-                    selected={isSelected}
-                    onClick={() => {
-                      setSelectedFile(file);
-                      setMobileDrawerOpen(false);
-                    }}
-                    sx={{
-                      mx: 0.75,
-                      mb: 0.25,
-                      py: 0.5,
-                      px: 1.25,
-                      borderRadius: '6px',
-                      backgroundColor: isSelected ? `${t.accentSubtle} !important` : 'transparent',
-                    }}
-                  >
-                    <FileCode2
-                      size={13}
-                      strokeWidth={1.6}
-                      color={isSelected ? t.accentText : t.textMuted}
-                      style={{ marginRight: 8, flexShrink: 0 }}
-                    />
-                    <Typography
-                      sx={{
-                        fontFamily: FONT_MONO,
-                        fontSize: '0.75rem',
-                        color: isSelected ? t.textPrimary : t.textSecondary,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {file.path}
-                    </Typography>
-                  </ListItemButton>
-                );
-              })}
-            </List>
-          )
-        ) : (
-          <List component="nav" dense disablePadding>
-            {sortFileNodes(fileTree).map((item) => (
-              <ReadOnlyTreeItem
-                key={item.path}
-                item={item}
-                onSelect={(file) => {
+          <List disablePadding dense sx={{ py: 0.5 }}>
+            {filteredFiles.map((file) => (
+              <ListItemButton
+                key={file.path}
+                selected={file.path === selectedFile?.path}
+                onClick={() => {
                   setSelectedFile(file);
-                  setMobileDrawerOpen(false);
+                  if (isMobile) setMobileDrawerOpen(false);
                 }}
-                selectedPath={selectedFile?.path}
-                tokens={t}
-              />
+                sx={{ px: 1.75, py: 0.6, borderRadius: 0 }}
+              >
+                <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.74rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {file.path}
+                </Typography>
+              </ListItemButton>
             ))}
           </List>
+        ) : (
+          <RepoFileTree
+            nodes={fileTree}
+            selectedPath={selectedFile?.path}
+            onSelect={(item) => {
+              setSelectedFile(item);
+              if (isMobile) setMobileDrawerOpen(false);
+            }}
+            tokens={t}
+          />
         )}
       </Box>
     </Box>
   );
 
   return (
-    <Box
-      sx={{
-        height: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        backgroundColor: t.bgBase,
-        overflow: 'hidden',
-      }}
-    >
-      <SEO title={`${project.projectName} (Shared preview)`} description={project.description || 'Read-only shared RKGN blueprint.'} />
+    <Box sx={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', bgcolor: t.bgBase }}>
+      <SEO title={`${project.projectName} (Shared Preview)`} description="Read-only preview of a generated RKGN backend repository." />
 
       <Box
         sx={{
-          minHeight: 54,
+          minHeight: 50,
           px: 2,
-          py: 1,
-          borderBottom: `1px solid ${t.borderSubtle}`,
-          backgroundColor: t.bgSurface,
+          borderBottom: `1px solid ${t.borderDefault}`,
+          bgcolor: t.bgCanvas,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -466,220 +253,125 @@ export default function SharedProject() {
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
-          <Box component={Link} to="/" sx={{ textDecoration: 'none', display: 'inline-flex', flexShrink: 0 }}>
-            <BrandMark size={20} color={t.textPrimary} />
-          </Box>
-
           {isMobile && (
-            <Tooltip title="Toggle file explorer">
-              <IconButton size="small" onClick={() => setMobileDrawerOpen((prev) => !prev)}>
-                <PanelLeft size={16} strokeWidth={1.6} />
-              </IconButton>
-            </Tooltip>
+            <IconButton aria-label="Toggle explorer" size="small" onClick={() => setMobileDrawerOpen(true)}>
+              <PanelLeft size={17} strokeWidth={1.7} />
+            </IconButton>
           )}
-
-          <Box sx={{ width: 1, height: 18, bgcolor: t.borderSubtle, display: { xs: 'none', sm: 'block' } }} />
-
-          <Typography
-            sx={{
-              fontSize: '0.92rem',
-              fontWeight: 500,
-              color: t.textPrimary,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
+          <Box component={Link} to="/" sx={{ textDecoration: 'none', display: { xs: 'none', sm: 'inline-flex' } }}>
+            <BrandMark size={18} color={t.textPrimary} showWordmark={false} />
+          </Box>
+          <Box sx={{ width: '2px', height: 18, bgcolor: stackColor, flexShrink: 0 }} />
+          <Typography sx={{ fontSize: '0.88rem', fontWeight: 600, color: t.textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {project.projectName}
           </Typography>
-
-          <Typography
-            sx={{
-              display: { xs: 'none', sm: 'inline-block' },
-              fontFamily: FONT_MONO,
-              fontSize: '0.7rem',
-              color: t.accentText,
-              px: 0.9,
-              py: 0.2,
-              borderRadius: '4px',
-              backgroundColor: t.accentSubtle,
-              border: `1px solid ${t.accentBorder}`,
-              flexShrink: 0,
-            }}
-          >
-            {stackMeta.frameworkLabel} · {dbMeta.label}
-          </Typography>
-
           <Box
             sx={{
-              display: { xs: 'none', md: 'inline-flex' },
+              display: { xs: 'none', sm: 'inline-flex' },
               alignItems: 'center',
               gap: 0.5,
-              px: 0.9,
-              py: 0.2,
-              borderRadius: '4px',
-              backgroundColor: t.bgRaised,
-              border: `1px solid ${t.borderSubtle}`,
-              color: t.textSecondary,
+              px: 0.85,
+              py: 0.25,
+              border: `1px dashed ${t.borderDefault}`,
               fontFamily: FONT_MONO,
-              fontSize: '0.7rem',
-              flexShrink: 0,
+              fontSize: '0.67rem',
+              color: t.textSecondary,
             }}
           >
-            <Lock size={11} strokeWidth={1.8} />
-            <span>Read-only</span>
+            <Lock size={11} />
+            <span>READ ONLY</span>
           </Box>
+          <Typography sx={{ display: { xs: 'none', md: 'inline' }, fontFamily: FONT_MONO, fontSize: '0.7rem', color: t.textMuted }}>
+            {stackMeta.frameworkLabel} · {dbMeta.label}
+          </Typography>
         </Box>
 
-        <Stack direction="row" spacing={1} alignItems="center" sx={{ flexShrink: 0 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexShrink: 0 }}>
           {expiresAt && (
-            <Box
-              sx={{
-                display: { xs: 'none', lg: 'inline-flex' },
-                alignItems: 'center',
-                gap: 0.6,
-                fontFamily: FONT_MONO,
-                fontSize: '0.7rem',
-                color: t.textMuted,
-                mr: 0.5,
-              }}
-            >
-              <Clock size={12} strokeWidth={1.7} />
-              <span>Expires {formatExpiry(expiresAt)}</span>
-            </Box>
+            <Typography sx={{ display: { xs: 'none', lg: 'inline-flex' }, alignItems: 'center', gap: 0.5, fontFamily: FONT_MONO, fontSize: '0.68rem', color: t.textMuted, mr: 0.5 }}>
+              <Clock size={12} />
+              Expires {formatExpiry(expiresAt)}
+            </Typography>
           )}
-
-          <Tooltip title="Toggle color theme">
-            <IconButton size="small" onClick={toggleColorMode}>
-              {mode === 'dark' ? <Sun size={15} strokeWidth={1.6} /> : <Moon size={15} strokeWidth={1.6} />}
-            </IconButton>
-          </Tooltip>
-
-          <Button
-            component={Link}
-            to={isAuthenticated ? '/dashboard' : '/signup'}
-            variant="outlined"
-            size="small"
-            sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
-          >
-            {isAuthenticated ? 'Dashboard' : 'Build your own'}
+          <IconButton aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} size="small" onClick={toggleColorMode}>
+            {mode === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          </IconButton>
+          <Button size="small" variant="outlined" startIcon={<Download size={13} />} onClick={handleDownloadZip}>
+            ZIP
           </Button>
-
-          <Button
-            startIcon={<Download size={14} strokeWidth={1.7} />}
-            variant="contained"
-            size="small"
-            onClick={handleDownloadZip}
-          >
-            {isMobile ? 'ZIP' : 'Download ZIP'}
+          <Button component={Link} to={isAuthenticated ? '/dashboard' : '/signup'} size="small" variant="contained">
+            {isAuthenticated ? 'Dashboard' : 'Build yours'}
           </Button>
-        </Stack>
+        </Box>
       </Box>
-
-      {isMobile && (
-        <Drawer
-          anchor="left"
-          open={mobileDrawerOpen}
-          onClose={() => setMobileDrawerOpen(false)}
-          ModalProps={{ keepMounted: true }}
-          sx={{
-            display: { xs: 'block', md: 'none' },
-            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: 272 },
-          }}
-        >
-          {explorerContent}
-        </Drawer>
-      )}
 
       <Box sx={{ flexGrow: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
-        <Box
-          sx={{
-            display: { xs: 'none', md: 'block' },
-            width: 260,
-            flexShrink: 0,
-            borderRight: `1px solid ${t.borderSubtle}`,
-            height: '100%',
-            overflow: 'hidden',
-          }}
-        >
-          {explorerContent}
-        </Box>
+        {!isMobile ? (
+          <Box sx={{ width: 250, flexShrink: 0, borderRight: `1px solid ${t.borderDefault}` }}>{explorer}</Box>
+        ) : (
+          <Drawer open={mobileDrawerOpen} onClose={() => setMobileDrawerOpen(false)} PaperProps={{ sx: { width: 268 } }}>
+            {explorer}
+          </Drawer>
+        )}
 
-        <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', height: '100%' }}>
-          {selectedFile ? (
-            <>
-              <Box
-                sx={{
-                  minHeight: 42,
-                  px: 2,
-                  borderBottom: `1px solid ${t.borderSubtle}`,
-                  backgroundColor: t.bgCanvas,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 1.5,
-                  flexShrink: 0,
+        <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+          <Box
+            sx={{
+              height: 36,
+              px: 2,
+              borderBottom: `1px solid ${t.borderSubtle}`,
+              bgcolor: t.bgSurface,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.75rem', color: t.textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {selectedFile?.path || 'No file selected'}
+            </Typography>
+            {selectedFile && (
+              <Box sx={{ display: 'flex', gap: 0.5 }}>
+                <Tooltip title="Copy file">
+                  <IconButton aria-label="Copy file" size="small" onClick={handleCopyFile}>
+                    <Copy size={14} />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Download file">
+                  <IconButton aria-label="Download file" size="small" onClick={handleDownloadFile}>
+                    <FileDown size={14} />
+                  </IconButton>
+                </Tooltip>
+              </Box>
+            )}
+          </Box>
+
+          <Box sx={{ flexGrow: 1, minHeight: 0, bgcolor: isDark ? '#1E1E1E' : '#FFFFFF' }}>
+            {selectedFile ? (
+              <Editor
+                height="100%"
+                language={getLanguageFromFilename(selectedFile.path)}
+                theme={isDark ? 'vs-dark' : 'light'}
+                value={selectedFile.content ?? ''}
+                options={{
+                  readOnly: true,
+                  minimap: { enabled: false },
+                  fontSize: 13.5,
+                  fontFamily: FONT_MONO,
+                  lineNumbersMinChars: 3,
+                  scrollBeyondLastLine: false,
+                  automaticLayout: true,
                 }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-                  <FileCode2 size={14} strokeWidth={1.6} color={t.accentText} style={{ flexShrink: 0 }} />
-                  <Typography
-                    sx={{
-                      fontFamily: FONT_MONO,
-                      fontSize: '0.78rem',
-                      color: t.textPrimary,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {selectedFile.path}
-                  </Typography>
-                </Box>
-
-                <Stack direction="row" spacing={0.5} alignItems="center">
-                  <Tooltip title="Copy file contents">
-                    <IconButton size="small" aria-label="Copy file" onClick={handleCopyFile}>
-                      <Copy size={14} strokeWidth={1.6} />
-                    </IconButton>
-                  </Tooltip>
-                  <Tooltip title="Download this file">
-                    <IconButton size="small" aria-label="Download file" onClick={handleDownloadFile}>
-                      <FileDown size={15} strokeWidth={1.6} />
-                    </IconButton>
-                  </Tooltip>
-                </Stack>
-              </Box>
-
-              <Box sx={{ flexGrow: 1, minHeight: 0 }}>
-                <Editor
-                  height="100%"
-                  language={getLanguageFromFilename(selectedFile.path)}
-                  value={selectedFile.content ?? ''}
-                  theme={isDark ? 'vs-dark' : 'vs'}
-                  options={{
-                    readOnly: true,
-                    minimap: { enabled: !isMobile },
-                    fontSize: 13.5,
-                    fontFamily: FONT_MONO,
-                    lineHeight: 22,
-                    padding: { top: 14, bottom: 14 },
-                    scrollBeyondLastLine: false,
-                    automaticLayout: true,
-                    renderLineHighlight: 'line',
-                  }}
-                />
-              </Box>
-            </>
-          ) : (
-            <Box sx={{ flexGrow: 1, display: 'grid', placeItems: 'center', color: t.textSecondary }}>
-              <Typography sx={{ fontSize: '0.875rem' }}>Select a file to inspect its code.</Typography>
-            </Box>
-          )}
+              />
+            ) : null}
+          </Box>
         </Box>
       </Box>
 
-      <Snackbar open={Boolean(toast)} autoHideDuration={2200} onClose={() => setToast('')} message={toast} />
+      <Snackbar open={Boolean(toast)} autoHideDuration={2200} onClose={() => setToast('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}>
+        <Alert severity="success" onClose={() => setToast('')}>
+          {toast}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }

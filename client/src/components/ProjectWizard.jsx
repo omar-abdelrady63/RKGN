@@ -9,7 +9,7 @@ import {
   useTheme,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, Folder, FileCode2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Folder, FileCode2 } from 'lucide-react';
 import TechStackStep from './wizard/TechStackStep';
 import ProjectDetailsStep from './wizard/ProjectDetailsStep';
 import DatabaseStep from './wizard/DatabaseStep';
@@ -17,13 +17,13 @@ import ModelsStep from './wizard/ModelsStep';
 import ReviewStep from './wizard/ReviewStep';
 import { createProject, updateProject } from '../services/api';
 import { getStackMeta, getDatabaseMeta } from '../data/stacks';
-import { FONT_MONO, EASE_STANDARD } from '../theme/tokens';
+import { FONT_MONO, EASE_STANDARD, getStackColor } from '../theme/tokens';
 
 const STEPS = [
   { id: 'stack', label: 'Tech stack' },
-  { id: 'details', label: 'Project details' },
+  { id: 'details', label: 'Details' },
   { id: 'database', label: 'Database' },
-  { id: 'models', label: 'Data models' },
+  { id: 'models', label: 'Models' },
   { id: 'review', label: 'Review' },
 ];
 
@@ -31,6 +31,7 @@ export default function ProjectWizard({ initialData, isEditMode = false }) {
   const navigate = useNavigate();
   const theme = useTheme();
   const t = theme.palette.rkgn;
+  const mode = theme.palette.mode;
 
   const [activeStep, setActiveStep] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -51,6 +52,7 @@ export default function ProjectWizard({ initialData, isEditMode = false }) {
 
   const stackMeta = getStackMeta(formData.framework || formData.language);
   const dbMeta = getDatabaseMeta(formData.database?.type);
+  const stackColor = getStackColor(stackMeta.framework, mode);
 
   const validateCurrentStep = () => {
     if (activeStep === 1 && (!formData.projectName || !formData.projectName.trim())) {
@@ -125,22 +127,23 @@ export default function ProjectWizard({ initialData, isEditMode = false }) {
 
   return (
     <Box>
-      <Box sx={{ mb: 3.5 }}>
+      <Box sx={{ pb: 2.5, mb: 3, borderBottom: `1px solid ${t.borderDefault}` }}>
         <Button
           variant="text"
           size="small"
-          startIcon={<ArrowLeft size={15} strokeWidth={1.6} />}
+          startIcon={<ArrowLeft size={14} strokeWidth={1.7} />}
           onClick={() => navigate('/dashboard')}
-          sx={{ mb: 1.5, ml: -1, color: t.textSecondary }}
+          sx={{ mb: 1.25, ml: -1, color: t.textSecondary }}
         >
           Back to projects
         </Button>
         <Typography
           variant="h4"
+          component="h1"
           sx={{
             fontSize: { xs: '1.5rem', md: '1.75rem' },
-            fontWeight: 500,
-            letterSpacing: '-0.02em',
+            fontWeight: 600,
+            letterSpacing: '-0.025em',
             color: t.textPrimary,
             mb: 0.5,
           }}
@@ -148,23 +151,21 @@ export default function ProjectWizard({ initialData, isEditMode = false }) {
           {isEditMode ? `Edit ${formData.projectName || 'project'}` : 'Create a backend project'}
         </Typography>
         <Typography sx={{ fontSize: '0.875rem', color: t.textSecondary }}>
-          Configure your runtime, database engine, and data models. RKGN builds a complete repository from this blueprint.
+          Configure runtime, database engine, and data models to scaffold a complete repository.
         </Typography>
       </Box>
 
+      {/* Calibrated 5-Step Emission Rail */}
       <Box
         component="nav"
         aria-label="Project creation steps"
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: 'repeat(5, minmax(110px, 1fr))', md: 'repeat(5, 1fr)' },
+          gridTemplateColumns: { xs: 'repeat(5, minmax(108px, 1fr))', md: 'repeat(5, 1fr)' },
           overflowX: 'auto',
-          gap: 1,
-          mb: 3.5,
-          p: 0.75,
-          borderRadius: '10px',
-          backgroundColor: t.bgSurface,
-          border: `1px solid ${t.borderSubtle}`,
+          mb: 3,
+          border: `1px solid ${t.borderDefault}`,
+          backgroundColor: t.bgCanvas,
         }}
       >
         {STEPS.map((step, idx) => {
@@ -179,98 +180,110 @@ export default function ProjectWizard({ initialData, isEditMode = false }) {
               onClick={() => handleStepClick(idx)}
               sx={{
                 appearance: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1.25,
-                px: 1.5,
-                py: 1.1,
-                borderRadius: '7px',
-                border: '1px solid',
-                borderColor: isActive ? t.borderDefault : 'transparent',
-                backgroundColor: isActive ? t.bgRaised : 'transparent',
-                color: isActive ? t.textPrimary : isCompleted ? t.textPrimary : t.textMuted,
-                fontFamily: 'inherit',
-                fontSize: '0.8125rem',
-                fontWeight: isActive ? 500 : 400,
-                cursor: 'pointer',
+                position: 'relative',
                 textAlign: 'left',
+                px: 2,
+                py: 1.5,
+                border: 'none',
+                borderRight: idx < STEPS.length - 1 ? `1px solid ${t.borderSubtle}` : 'none',
+                backgroundColor: isActive ? t.bgSurface : 'transparent',
+                color: isActive ? t.textPrimary : isCompleted ? t.textSecondary : t.textMuted,
+                cursor: 'pointer',
                 transition: `background-color 140ms ${EASE_STANDARD}, color 140ms ${EASE_STANDARD}`,
-                '&:hover': {
-                  backgroundColor: t.bgRaised,
-                  color: t.textPrimary,
-                },
+                '&:hover': { backgroundColor: isActive ? t.bgSurface : t.bgBase, color: t.textPrimary },
+                ...(isActive
+                  ? {
+                      '&::after': {
+                        content: '""',
+                        position: 'absolute',
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: '2px',
+                        backgroundColor: t.accent,
+                      },
+                      '&::before': {
+                        content: '""',
+                        position: 'absolute',
+                        left: 0,
+                        right: 0,
+                        bottom: '4px',
+                        height: '1px',
+                        backgroundColor: t.accent,
+                      },
+                    }
+                  : isCompleted
+                  ? {
+                      '&::after': {
+                        content: '""',
+                        position: 'absolute',
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: '2px',
+                        backgroundColor: t.positive,
+                      },
+                    }
+                  : {
+                      '&::after': {
+                        content: '""',
+                        position: 'absolute',
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        borderBottom: `1px dashed ${t.borderDefault}`,
+                      },
+                    }),
               }}
             >
-              <Box
+              <Typography
+                className="tabular-nums"
                 sx={{
-                  width: 20,
-                  height: 20,
-                  borderRadius: '5px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
                   fontFamily: FONT_MONO,
-                  fontSize: '0.7rem',
-                  backgroundColor: isCompleted
-                    ? t.positiveSubtle
-                    : isActive
-                      ? t.accentSubtle
-                      : t.bgCanvas,
-                  color: isCompleted
-                    ? t.positive
-                    : isActive
-                      ? t.accentText
-                      : t.textMuted,
-                  border: '1px solid',
-                  borderColor: isCompleted
-                    ? 'transparent'
-                    : isActive
-                      ? t.accentBorder
-                      : t.borderSubtle,
+                  fontSize: '0.67rem',
+                  color: isActive ? t.accentText : isCompleted ? t.positive : t.textMuted,
+                  mb: 0.3,
                 }}
               >
-                {isCompleted ? <Check size={12} strokeWidth={2.2} /> : idx + 1}
-              </Box>
-              <Box component="span" sx={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {isCompleted ? 'DONE' : `STEP ${idx + 1}/5`}
+              </Typography>
+              <Typography sx={{ fontSize: '0.84rem', fontWeight: isActive ? 600 : 500, whiteSpace: 'nowrap' }}>
                 {step.label}
-              </Box>
+              </Typography>
             </Box>
           );
         })}
       </Box>
 
+      {error && (
+        <Alert severity="error" sx={{ mb: 2.5 }}>
+          {error}
+        </Alert>
+      )}
+
+      {/* Main 2-Column Split: Active Step + Sticky Live Blueprint Manifest */}
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 8fr) minmax(280px, 4fr)' },
+          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 308px' },
           gap: 3,
           alignItems: 'start',
         }}
       >
-        <Box
-          sx={{
-            borderRadius: '12px',
-            border: `1px solid ${t.borderSubtle}`,
-            backgroundColor: t.bgSurface,
-            overflow: 'hidden',
-          }}
-        >
-          <Box sx={{ p: { xs: 2.5, sm: 3.5 } }}>
-            {error && (
-              <Alert severity="error" sx={{ mb: 3 }}>
-                {error}
-              </Alert>
-            )}
-            <Box sx={{ minHeight: 340 }}>{getStepContent(activeStep)}</Box>
+        <Box>
+          <Box
+            sx={{
+              p: { xs: 2.25, sm: 3.5 },
+              border: `1px solid ${t.borderDefault}`,
+              backgroundColor: t.bgSurface,
+            }}
+          >
+            {getStepContent(activeStep)}
           </Box>
 
           <Box
             sx={{
-              px: { xs: 2.5, sm: 3.5 },
-              py: 2,
-              borderTop: `1px solid ${t.borderSubtle}`,
-              backgroundColor: t.bgCanvas,
+              mt: 2,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -281,189 +294,134 @@ export default function ProjectWizard({ initialData, isEditMode = false }) {
               variant="outlined"
               disabled={activeStep === 0 || loading}
               onClick={handleBack}
-              startIcon={<ArrowLeft size={15} strokeWidth={1.6} />}
+              startIcon={<ArrowLeft size={15} strokeWidth={1.7} />}
             >
               Back
             </Button>
 
-            <Typography
-              className="tabular-nums"
-              sx={{
-                fontFamily: FONT_MONO,
-                fontSize: '0.75rem',
-                color: t.textMuted,
-                display: { xs: 'none', sm: 'block' },
-              }}
-            >
-              Step {activeStep + 1} of {STEPS.length}
-            </Typography>
-
             <Button
               variant="contained"
-              onClick={handleNext}
               disabled={loading}
-              endIcon={
-                !loading && activeStep < STEPS.length - 1 ? (
-                  <ArrowRight size={15} strokeWidth={1.75} />
-                ) : null
-              }
+              onClick={handleNext}
+              startIcon={loading ? <CircularProgress size={14} color="inherit" /> : null}
+              endIcon={!loading && activeStep < STEPS.length - 1 ? <ArrowRight size={15} strokeWidth={2} /> : null}
             >
-              {loading ? (
-                <CircularProgress size={18} color="inherit" />
-              ) : activeStep === STEPS.length - 1 ? (
-                isEditMode ? 'Save changes' : 'Create project'
-              ) : (
-                'Continue'
-              )}
+              {loading
+                ? 'Saving…'
+                : activeStep === STEPS.length - 1
+                ? isEditMode
+                  ? 'Save changes'
+                  : 'Generate project'
+                : 'Continue'}
             </Button>
           </Box>
         </Box>
 
+        {/* Live Blueprint Manifest */}
         <Box
           sx={{
             position: { lg: 'sticky' },
             top: { lg: 24 },
-            borderRadius: '12px',
-            border: `1px solid ${t.borderSubtle}`,
-            backgroundColor: t.bgSurface,
-            overflow: 'hidden',
+            border: `1px solid ${t.borderDefault}`,
+            backgroundColor: t.bgCanvas,
           }}
         >
           <Box
             sx={{
-              px: 2.5,
-              py: 1.75,
-              borderBottom: `1px solid ${t.borderSubtle}`,
-              backgroundColor: t.bgCanvas,
+              px: 2.25,
+              py: 1.25,
+              borderBottom: `1px solid ${t.borderDefault}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
             }}
           >
-            <Typography sx={{ fontSize: '0.84rem', fontWeight: 500, color: t.textPrimary }}>
-              Blueprint summary
+            <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.68rem', letterSpacing: '0.07em', color: t.textMuted }}>
+              LIVE MANIFEST
             </Typography>
-            <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: t.accentText }}>
-              {formData.projectSlug ? `${formData.projectSlug}.zip` : 'draft.zip'}
-            </Typography>
+            <Box sx={{ width: '2px', height: 12, backgroundColor: stackColor }} />
           </Box>
 
-          <Box sx={{ p: 2.5 }}>
-            <Stack spacing={2}>
-              <SummaryRow
-                label="Stack"
-                value={`${stackMeta.frameworkLabel} (${stackMeta.languageLabel})`}
-                sub={formData.framework === 'django' && formData.useDRF ? 'With Django REST Framework' : stackMeta.runtime}
-                tokens={t}
-              />
-              <SummaryRow
-                label="Database"
-                value={dbMeta.label}
-                sub={`${dbMeta.engine} · port ${dbMeta.port}`}
-                tokens={t}
-              />
-              <SummaryRow
-                label="Project"
-                value={formData.projectName || 'Untitled project'}
-                sub={formData.projectSlug ? `/${formData.projectSlug}` : 'Set in step 2'}
-                tokens={t}
-              />
-              <Box>
-                <Typography sx={{ fontSize: '0.75rem', color: t.textMuted, mb: 0.75 }}>
-                  Data models ({formData.models.length})
+          <Stack sx={{ px: 2.25, py: 2 }} spacing={1.5}>
+            {[
+              { label: 'PROJECT', value: formData.projectName || 'Untitled service', mono: false },
+              { label: 'ARCHIVE', value: `${formData.projectSlug || 'project'}.zip`, mono: true },
+              {
+                label: 'STACK',
+                value: `${stackMeta.frameworkLabel}${formData.framework === 'django' && formData.useDRF ? ' + DRF' : ''}`,
+                mono: false,
+              },
+              { label: 'DATABASE', value: `${dbMeta.label} :${dbMeta.port}`, mono: true },
+              {
+                label: 'MODELS',
+                value: `${formData.models.length} ${formData.models.length === 1 ? 'entity' : 'entities'}`,
+                mono: true,
+              },
+            ].map((row) => (
+              <Box
+                key={row.label}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 1,
+                }}
+              >
+                <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.67rem', color: t.textMuted }}>
+                  {row.label}
                 </Typography>
-                {formData.models.length === 0 ? (
-                  <Typography sx={{ fontSize: '0.8125rem', color: t.textSecondary }}>
-                    None defined yet
-                  </Typography>
-                ) : (
-                  <Stack spacing={0.6}>
-                    {formData.models.map((m, i) => (
-                      <Box
-                        key={i}
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          px: 1.25,
-                          py: 0.65,
-                          borderRadius: '6px',
-                          backgroundColor: t.bgRaised,
-                          border: `1px solid ${t.borderSubtle}`,
-                        }}
-                      >
-                        <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.78rem', color: t.textPrimary }}>
-                          {m.name || 'Unnamed'}
-                        </Typography>
-                        <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.7rem', color: t.textMuted }}>
-                          {m.fields?.length || 0} fields{m.crud ? ' · CRUD' : ''}
-                        </Typography>
-                      </Box>
-                    ))}
-                  </Stack>
-                )}
+                <Typography
+                  className="tabular-nums"
+                  sx={{
+                    fontFamily: row.mono ? FONT_MONO : 'inherit',
+                    fontSize: '0.78rem',
+                    fontWeight: 500,
+                    color: t.textPrimary,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {row.value}
+                </Typography>
               </Box>
+            ))}
+          </Stack>
 
-              <Box sx={{ pt: 1.75, borderTop: `1px solid ${t.borderSubtle}` }}>
-                <Typography sx={{ fontSize: '0.75rem', color: t.textMuted, mb: 1 }}>
-                  Output structure
-                </Typography>
-                <Stack spacing={0.4}>
-                  {stackMeta.tree.slice(0, 6).map((entry) => {
-                    const trimmed = entry.trim();
-                    const isFolder = trimmed.endsWith('/');
-                    const indent = entry.search(/\S/);
-                    return (
-                      <Box
-                        key={entry}
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 0.85,
-                          pl: `${Math.min(indent, 4) * 5}px`,
-                        }}
-                      >
-                        {isFolder ? (
-                          <Folder size={12} strokeWidth={1.6} color={t.accentText} />
-                        ) : (
-                          <FileCode2 size={12} strokeWidth={1.6} color={t.textMuted} />
-                        )}
-                        <Typography
-                          sx={{
-                            fontFamily: FONT_MONO,
-                            fontSize: '0.72rem',
-                            color: isFolder ? t.textPrimary : t.textSecondary,
-                          }}
-                        >
-                          {trimmed}
-                        </Typography>
-                      </Box>
-                    );
-                  })}
-                </Stack>
-              </Box>
+          <Box sx={{ px: 2.25, py: 1.75, borderTop: `1px solid ${t.borderSubtle}`, backgroundColor: t.bgBase }}>
+            <Typography
+              sx={{ fontFamily: FONT_MONO, fontSize: '0.67rem', letterSpacing: '0.07em', color: t.textMuted, mb: 1 }}
+            >
+              PROJECTED TREE
+            </Typography>
+            <Stack spacing={0.45}>
+              {stackMeta.tree.slice(0, 6).map((entry) => {
+                const isFolder = entry.trim().endsWith('/');
+                const indent = entry.match(/^\s*/)[0].length;
+                return (
+                  <Box
+                    key={entry}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 0.75,
+                      pl: `${indent * 6}px`,
+                      fontFamily: FONT_MONO,
+                      fontSize: '0.72rem',
+                      color: isFolder ? t.textSecondary : t.textMuted,
+                    }}
+                  >
+                    {isFolder ? <Folder size={12} strokeWidth={1.6} /> : <FileCode2 size={12} strokeWidth={1.6} />}
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {entry.trim()}
+                    </span>
+                  </Box>
+                );
+              })}
             </Stack>
           </Box>
         </Box>
       </Box>
-    </Box>
-  );
-}
-
-function SummaryRow({ label, value, sub, tokens }) {
-  return (
-    <Box>
-      <Typography sx={{ fontSize: '0.75rem', color: tokens.textMuted, mb: 0.25 }}>
-        {label}
-      </Typography>
-      <Typography sx={{ fontSize: '0.875rem', fontWeight: 500, color: tokens.textPrimary }}>
-        {value}
-      </Typography>
-      {sub && (
-        <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: tokens.textSecondary, mt: 0.2 }}>
-          {sub}
-        </Typography>
-      )}
     </Box>
   );
 }

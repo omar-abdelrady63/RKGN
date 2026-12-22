@@ -1,5 +1,5 @@
 import { Box, Typography, Stack, useTheme } from '@mui/material';
-import { Database, Check } from 'lucide-react';
+import { Database } from 'lucide-react';
 import { DATABASE_CATALOG } from '../../data/stacks';
 import { FONT_MONO, EASE_STANDARD } from '../../theme/tokens';
 
@@ -10,15 +10,15 @@ export default function DatabaseStep({ formData, setFormData }) {
   return (
     <Box>
       <Box sx={{ mb: 3 }}>
-        <Typography variant="h6" sx={{ fontWeight: 500, color: t.textPrimary, mb: 0.5 }}>
+        <Typography variant="h6" sx={{ fontWeight: 600, color: t.textPrimary, mb: 0.5 }}>
           Database engine
         </Typography>
-        <Typography sx={{ fontSize: '0.875rem', color: t.textSecondary }}>
-          Choose the primary database. Connection modules, environment variables, and model definitions adapt automatically.
+        <Typography sx={{ fontSize: '0.86rem', color: t.textSecondary }}>
+          Connection modules, environment variables, and model definitions adapt automatically.
         </Typography>
       </Box>
 
-      <Stack spacing={1.75}>
+      <Stack spacing={1.5}>
         {DATABASE_CATALOG.map((db) => {
           const isSelected = formData.database?.type === db.id;
           return (
@@ -35,74 +35,79 @@ export default function DatabaseStep({ formData, setFormData }) {
               }
               sx={{
                 appearance: 'none',
+                position: 'relative',
                 width: '100%',
                 textAlign: 'left',
                 p: 2.25,
-                borderRadius: '10px',
-                border: '1px solid',
-                borderColor: isSelected ? t.accentBorder : t.borderSubtle,
-                backgroundColor: isSelected ? t.accentSubtle : t.bgRaised,
+                pl: 2.5,
+                borderRadius: '4px',
+                border: `1px solid ${isSelected ? t.accent : t.borderDefault}`,
+                backgroundColor: isSelected ? t.bgRaised : t.bgBase,
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'flex-start',
                 justifyContent: 'space-between',
                 gap: 2,
                 transition: `border-color 140ms ${EASE_STANDARD}, background-color 140ms ${EASE_STANDARD}`,
-                '&:hover': {
-                  borderColor: isSelected ? t.accent : t.borderDefault,
-                },
+                '&:hover': { borderColor: isSelected ? t.accent : t.borderStrong, backgroundColor: t.bgRaised },
+                ...(isSelected
+                  ? {
+                      '&::before': {
+                        content: '""',
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '2px',
+                        backgroundColor: t.accent,
+                      },
+                      '&::after': {
+                        content: '""',
+                        position: 'absolute',
+                        left: '4px',
+                        top: 0,
+                        bottom: 0,
+                        width: '1px',
+                        backgroundColor: t.accent,
+                      },
+                    }
+                  : {}),
               }}
             >
-              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.75 }}>
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                 <Box
                   sx={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: '8px',
-                    backgroundColor: t.bgSurface,
-                    border: `1px solid ${isSelected ? t.accentBorder : t.borderSubtle}`,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
+                    mt: 0.25,
                     color: isSelected ? t.accentText : t.textMuted,
                     flexShrink: 0,
                   }}
                 >
-                  <Database size={17} strokeWidth={1.6} />
+                  <Database size={16} strokeWidth={1.7} />
                 </Box>
                 <Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 0.5 }}>
-                    <Typography sx={{ fontSize: '0.95rem', fontWeight: 500, color: t.textPrimary }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 0.4 }}>
+                    <Typography sx={{ fontSize: '0.94rem', fontWeight: 600, color: t.textPrimary }}>
                       {db.label}
                     </Typography>
-                    <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: t.textMuted }}>
+                    <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.7rem', color: t.textMuted }}>
                       {db.engine} · :{db.port}
                     </Typography>
                   </Box>
-                  <Typography sx={{ fontSize: '0.84rem', color: t.textSecondary, lineHeight: 1.5 }}>
+                  <Typography sx={{ fontSize: '0.82rem', color: t.textSecondary, lineHeight: 1.5 }}>
                     {db.description}
                   </Typography>
                 </Box>
               </Box>
-
-              {isSelected && (
-                <Box
-                  sx={{
-                    width: 20,
-                    height: 20,
-                    borderRadius: '50%',
-                    bgcolor: t.accent,
-                    color: '#FFFFFF',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                    mt: 0.25,
-                  }}
-                >
-                  <Check size={12} strokeWidth={2.5} />
-                </Box>
-              )}
+              <Typography
+                sx={{
+                  fontFamily: FONT_MONO,
+                  fontSize: '0.68rem',
+                  color: isSelected ? t.accentText : t.textMuted,
+                  flexShrink: 0,
+                }}
+              >
+                {isSelected ? 'SELECTED' : 'SELECT'}
+              </Typography>
             </Box>
           );
         })}

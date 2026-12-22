@@ -10,7 +10,7 @@
 
 > **Scaffold runnable backend repositories in minutes.**
 
-RKGN is an AI-assisted backend code generation platform that scaffolds complete project repositories with customizable tech stacks, database wiring, CRUD data models, an in-browser Monaco IDE, version snapshots, shareable previews, and GitHub export.
+RKGN is an AI-assisted backend code generation platform that scaffolds complete project repositories with customizable tech stacks, database wiring, CRUD data models, an in-browser Monaco IDE, version snapshots, shareable previews, and GitHub export/sync.
 
 ---
 
@@ -21,7 +21,8 @@ RKGN is an AI-assisted backend code generation platform that scaffolds complete 
 - **Template Catalog & Guided Wizard** — Start from curated domain blueprints or configure stack, database, and CRUD models step-by-step.
 - **In-Browser Monaco IDE** — Inspect every generated file, edit locally with live syntax validation, and apply single-file or whole-project Google Gemini AI edits.
 - **Version History & Shareable Previews** — Snapshot and restore project blueprints, and mint expiring read-only share links.
-- **GitHub Export & ZIP Download** — Push repositories directly to GitHub (AES-256-GCM encrypted PATs) or download as a clean ZIP archive.
+- **GitHub Export, Sync & ZIP Download** — Create new GitHub repositories or push follow-up commits to linked/existing repos (AES-256-GCM encrypted PATs with an in-app setup guide), or download as a clean ZIP archive.
+- **Emission Rail Design System** — Unified dark (Charcoal) and light (Mineral Ash) themes across every route.
 - **Authentication** — Email/password with 6-digit verification and reset codes plus Google and GitHub OAuth over `httpOnly` cookie sessions.
 
 ---
@@ -122,12 +123,11 @@ RKGN/
 ├── .github/workflows/ci.yml    # CI pipeline (server tests, client lint/build, compose check)
 ├── client/                     # React + Vite frontend
 │   ├── public/
-│   │   ├── Logos/              # Framework & database logos
-│   │   └── *.svg               # Brand mark & favicon assets
+│   │   └── *.svg, favicon.ico, apple-touch-icon.png  # Brand mark & favicon assets
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── common/         # BrandMark, BrandIcons, CustomButton
-│   │   │   ├── ide/            # Version history, share, GitHub export & AI review dialogs
+│   │   │   ├── common/         # BrandMark, BrandIcons, ConfirmDialog, CustomButton, GitHubTokenGuide
+│   │   │   ├── ide/            # RepoFileTree, version history, share, GitHub export & AI review dialogs
 │   │   │   ├── landing/        # Interactive LandingWorkbench preview
 │   │   │   ├── layout/         # MainLayout shell & AuthShell
 │   │   │   └── wizard/         # Project wizard steps
@@ -206,7 +206,8 @@ Browser sessions use an `httpOnly`, `SameSite=Lax` cookie; the `x-auth-token` he
 - `GET /api/github/status` — Check GitHub token connection status
 - `POST /api/github/token` — Validate and encrypt a GitHub PAT (`repo` scope)
 - `DELETE /api/github/token` — Disconnect stored GitHub token
-- `POST /api/github/export` — Create a repository and push generated/edited files
+- `POST /api/github/export` — Create a repository, link it to the project, and push generated/edited files
+- `POST /api/github/sync` — Commit and push updated files to the linked or specified GitHub repository and branch
 - `GET /api/generate/:id/download` — Download project ZIP
 - `GET /api/generate/:id/preview` — Preview generated files
 - `GET /api/ai/usage` — Check daily per-user AI quota
@@ -259,6 +260,7 @@ docker compose --profile production up -d --build
 2. Add the variables from [server/.env.example](server/.env.example) in Project Settings (`MONGODB_URI` pointing to Atlas, `NODE_ENV=production`).
 3. Set `CLIENT_URL` and OAuth callback URLs to your deployed HTTPS origin.
 4. Set `REDIS_URL` for multi-instance rate limiting and `SENTRY_DSN` for error tracking if needed.
+5. Enable Web Analytics in the Vercel dashboard (`@vercel/analytics` is wired in `client/src/App.jsx`).
 
 ---
 

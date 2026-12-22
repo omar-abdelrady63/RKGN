@@ -1,21 +1,20 @@
 import { Box, Typography, Stack, useTheme } from '@mui/material';
-import { Folder, FileCode2, Check } from 'lucide-react';
-import { FONT_MONO, TOKENS } from '../../theme/tokens';
+import { STACK_CATALOG } from '../../data/stacks';
+import { FONT_MONO, getStackColor } from '../../theme/tokens';
 import BrandMark from '../common/BrandMark';
-
-const dark = TOKENS.dark;
 
 export default function AuthShell({ title, subtitle, children }) {
   const theme = useTheme();
   const t = theme.palette.rkgn;
+  const mode = theme.palette.mode;
 
   return (
     <Box
       sx={{
         flexGrow: 1,
         display: 'grid',
-        gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' },
-        minHeight: 'calc(100vh - 60px)',
+        gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 480px) 1fr' },
+        minHeight: 'calc(100vh - 56px)',
       }}
     >
       <Box
@@ -28,14 +27,15 @@ export default function AuthShell({ title, subtitle, children }) {
           backgroundColor: t.bgBase,
         }}
       >
-        <Box sx={{ width: '100%', maxWidth: 400 }}>
+        <Box sx={{ width: '100%', maxWidth: 380 }}>
           <Box sx={{ mb: 3.5 }}>
             <Typography
               variant="h4"
+              component="h1"
               sx={{
                 fontSize: { xs: '1.5rem', sm: '1.75rem' },
-                fontWeight: 500,
-                letterSpacing: '-0.02em',
+                fontWeight: 600,
+                letterSpacing: '-0.025em',
                 color: t.textPrimary,
                 mb: 0.75,
               }}
@@ -43,7 +43,7 @@ export default function AuthShell({ title, subtitle, children }) {
               {title}
             </Typography>
             {subtitle && (
-              <Typography sx={{ fontSize: '0.9rem', color: t.textSecondary }}>
+              <Typography sx={{ fontSize: '0.875rem', color: t.textSecondary, lineHeight: 1.5 }}>
                 {subtitle}
               </Typography>
             )}
@@ -53,112 +53,107 @@ export default function AuthShell({ title, subtitle, children }) {
       </Box>
 
       <Box
-        className="rkgn-blueprint-grid"
+        className="rkgn-continuum"
         sx={{
           display: { xs: 'none', lg: 'flex' },
           flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
+          justifyContent: 'space-between',
           p: 6,
-          backgroundColor: dark.bgCanvas,
-          borderLeft: `1px solid ${t.borderSubtle}`,
-          color: dark.textPrimary,
+          backgroundColor: t.bgCanvas,
+          borderLeft: `1px solid ${t.borderDefault}`,
+          color: t.textPrimary,
         }}
       >
-        <Box sx={{ width: '100%', maxWidth: 460 }}>
-          <Box sx={{ mb: 2.5 }}>
-            <BrandMark size={34} variant="tile" showWordmark={false} />
-          </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <BrandMark size={26} variant="tile" showWordmark={false} />
           <Typography
             sx={{
-              fontSize: '1.5rem',
-              fontWeight: 500,
-              letterSpacing: '-0.02em',
-              lineHeight: 1.25,
-              color: dark.textPrimary,
-              mb: 3.5,
+              fontFamily: FONT_MONO,
+              fontSize: '0.72rem',
+              color: t.textMuted,
+              letterSpacing: '0.06em',
+            }}
+          >
+            6 STACKS · 3 ENGINES · MONACO IDE
+          </Typography>
+        </Box>
+
+        <Box sx={{ maxWidth: 520 }}>
+          <Typography
+            sx={{
+              fontSize: '1.75rem',
+              fontWeight: 600,
+              letterSpacing: '-0.025em',
+              lineHeight: 1.18,
+              color: t.textPrimary,
+              mb: 4,
               textWrap: 'balance',
             }}
           >
-            Configure stacks, model schemas, and inspect generated repositories before export
+            Configure stacks, model schemas, and inspect generated repositories before export.
           </Typography>
 
           <Box
             sx={{
-              borderRadius: '12px',
-              border: `1px solid ${dark.borderDefault}`,
-              backgroundColor: dark.bgSurface,
-              overflow: 'hidden',
+              border: `1px solid ${t.borderDefault}`,
+              backgroundColor: t.bgSurface,
             }}
           >
             <Box
               sx={{
-                px: 2.25,
-                py: 1.5,
-                borderBottom: `1px solid ${dark.borderSubtle}`,
+                px: 2,
+                py: 1.1,
+                borderBottom: `1px solid ${t.borderDefault}`,
+                backgroundColor: t.bgBase,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                backgroundColor: dark.bgBase,
               }}
             >
-              <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.78rem', color: dark.textPrimary }}>
-                inventory-service
+              <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: t.textMuted }}>
+                spec / supported-targets
               </Typography>
-              <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: dark.textMuted }}>
-                NestJS / PostgreSQL
+              <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: t.positive }}>
+                READY
               </Typography>
             </Box>
 
-            <Box sx={{ p: 2.25 }}>
-              <Stack spacing={0.75} sx={{ mb: 2.5 }}>
-                {[
-                  { icon: Folder, label: 'src/products/', muted: false },
-                  { icon: FileCode2, label: 'src/products/product.entity.ts', muted: false },
-                  { icon: FileCode2, label: 'src/products/products.controller.ts', muted: false },
-                  { icon: FileCode2, label: 'src/products/products.service.ts', muted: true },
-                  { icon: FileCode2, label: 'src/app.module.ts', muted: true },
-                ].map((row) => {
-                  const Icon = row.icon;
-                  return (
-                    <Box key={row.label} sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                      <Icon size={14} strokeWidth={1.6} color={row.muted ? dark.textMuted : dark.accentText} />
-                      <Typography
-                        sx={{
-                          fontFamily: FONT_MONO,
-                          fontSize: '0.78rem',
-                          color: row.muted ? dark.textSecondary : dark.textPrimary,
-                        }}
-                      >
-                        {row.label}
-                      </Typography>
-                    </Box>
-                  );
-                })}
-              </Stack>
-
-              <Box
-                sx={{
-                  pt: 1.75,
-                  borderTop: `1px solid ${dark.borderSubtle}`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: dark.positive }}>
-                  <Check size={14} strokeWidth={2} />
-                  <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: 'inherit' }}>
-                    CRUD routes generated
-                  </Typography>
-                </Box>
-                <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: dark.textMuted }}>
-                  Monaco IDE ready
-                </Typography>
-              </Box>
-            </Box>
+            <Stack>
+              {STACK_CATALOG.map((stack, idx) => {
+                const lineColor = getStackColor(stack.framework, mode);
+                return (
+                  <Box
+                    key={stack.framework}
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: '4px 128px 1fr auto',
+                      alignItems: 'center',
+                      columnGap: 2,
+                      pr: 2,
+                      py: 1.15,
+                      borderBottom: idx < STACK_CATALOG.length - 1 ? `1px solid ${t.borderSubtle}` : 'none',
+                    }}
+                  >
+                    <Box sx={{ width: '2px', height: 22, backgroundColor: lineColor }} />
+                    <Typography sx={{ fontSize: '0.84rem', fontWeight: 500, color: t.textPrimary }}>
+                      {stack.frameworkLabel}
+                    </Typography>
+                    <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.74rem', color: t.textSecondary }}>
+                      {stack.orm}
+                    </Typography>
+                    <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: t.textMuted }}>
+                      {stack.ext}
+                    </Typography>
+                  </Box>
+                );
+              })}
+            </Stack>
           </Box>
         </Box>
+
+        <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: t.textMuted }}>
+          MongoDB · PostgreSQL · MySQL · ZIP &amp; GitHub Export
+        </Typography>
       </Box>
     </Box>
   );

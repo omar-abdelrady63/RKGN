@@ -13,42 +13,44 @@ import {
   Stack,
   useTheme,
 } from '@mui/material';
-import { Trash2, Plus, Database } from 'lucide-react';
+import { Trash2, Plus } from 'lucide-react';
 import { MODEL_PRESETS } from '../../data/stacks';
 import { FONT_MONO } from '../../theme/tokens';
+
+const FIELD_TYPES = ['String', 'Number', 'Boolean', 'Date', 'Array', 'Object'];
 
 export default function ModelsStep({ formData, setFormData }) {
   const theme = useTheme();
   const t = theme.palette.rkgn;
 
   const handleModelNameChange = (index, value) => {
-    setFormData((prevData) => {
-      const newModels = [...prevData.models];
-      newModels[index] = { ...newModels[index], name: value };
-      return { ...prevData, models: newModels };
+    setFormData((prev) => {
+      const models = [...prev.models];
+      models[index] = { ...models[index], name: value };
+      return { ...prev, models };
     });
   };
 
   const handleModelCrudToggle = (index, checked) => {
-    setFormData((prevData) => {
-      const newModels = [...prevData.models];
-      newModels[index] = { ...newModels[index], crud: checked };
-      return { ...prevData, models: newModels };
+    setFormData((prev) => {
+      const models = [...prev.models];
+      models[index] = { ...models[index], crud: checked };
+      return { ...prev, models };
     });
   };
 
   const addModel = () => {
-    setFormData((prevData) => ({
-      ...prevData,
-      models: [...prevData.models, { name: 'NewModel', crud: true, fields: [] }],
+    setFormData((prev) => ({
+      ...prev,
+      models: [...prev.models, { name: 'NewModel', crud: true, fields: [] }],
     }));
   };
 
   const addPresetModel = (preset) => {
-    setFormData((prevData) => ({
-      ...prevData,
+    setFormData((prev) => ({
+      ...prev,
       models: [
-        ...prevData.models,
+        ...prev.models,
         {
           name: preset.name,
           crud: preset.crud,
@@ -59,44 +61,44 @@ export default function ModelsStep({ formData, setFormData }) {
   };
 
   const removeModel = (index) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      models: prevData.models.filter((_, i) => i !== index),
+    setFormData((prev) => ({
+      ...prev,
+      models: prev.models.filter((_, i) => i !== index),
     }));
   };
 
   const addField = (modelIndex) => {
-    setFormData((prevData) => {
-      const newModels = [...prevData.models];
-      const updatedModel = { ...newModels[modelIndex] };
-      updatedModel.fields = [
-        ...updatedModel.fields,
-        { name: '', type: 'String', required: false, unique: false, default: '' },
-      ];
-      newModels[modelIndex] = updatedModel;
-      return { ...prevData, models: newModels };
+    setFormData((prev) => {
+      const models = [...prev.models];
+      models[modelIndex] = {
+        ...models[modelIndex],
+        fields: [
+          ...models[modelIndex].fields,
+          { name: '', type: 'String', required: false, unique: false, default: '' },
+        ],
+      };
+      return { ...prev, models };
     });
   };
 
   const removeField = (modelIndex, fieldIndex) => {
-    setFormData((prevData) => {
-      const newModels = [...prevData.models];
-      const updatedModel = { ...newModels[modelIndex] };
-      updatedModel.fields = updatedModel.fields.filter((_, i) => i !== fieldIndex);
-      newModels[modelIndex] = updatedModel;
-      return { ...prevData, models: newModels };
+    setFormData((prev) => {
+      const models = [...prev.models];
+      models[modelIndex] = {
+        ...models[modelIndex],
+        fields: models[modelIndex].fields.filter((_, i) => i !== fieldIndex),
+      };
+      return { ...prev, models };
     });
   };
 
   const handleFieldChange = (modelIndex, fieldIndex, key, value) => {
-    setFormData((prevData) => {
-      const newModels = [...prevData.models];
-      const updatedModel = { ...newModels[modelIndex] };
-      const updatedFields = [...updatedModel.fields];
-      updatedFields[fieldIndex] = { ...updatedFields[fieldIndex], [key]: value };
-      updatedModel.fields = updatedFields;
-      newModels[modelIndex] = updatedModel;
-      return { ...prevData, models: newModels };
+    setFormData((prev) => {
+      const models = [...prev.models];
+      const fields = [...models[modelIndex].fields];
+      fields[fieldIndex] = { ...fields[fieldIndex], [key]: value };
+      models[modelIndex] = { ...models[modelIndex], fields };
+      return { ...prev, models };
     });
   };
 
@@ -113,53 +115,42 @@ export default function ModelsStep({ formData, setFormData }) {
         }}
       >
         <Box>
-          <Typography variant="h6" sx={{ fontWeight: 500, color: t.textPrimary, mb: 0.25 }}>
+          <Typography variant="h6" sx={{ fontWeight: 600, color: t.textPrimary, mb: 0.25 }}>
             Data models
           </Typography>
           <Typography sx={{ fontSize: '0.84rem', color: t.textSecondary }}>
-            Define entities and fields, or start from a common schema template.
+            Define entities and fields, or insert a starter preset.
           </Typography>
         </Box>
-        <Button
-          startIcon={<Plus size={15} strokeWidth={1.75} />}
-          variant="contained"
-          size="small"
-          onClick={addModel}
-        >
+        <Button startIcon={<Plus size={14} strokeWidth={2} />} variant="contained" size="small" onClick={addModel}>
           Add model
         </Button>
       </Box>
 
+      {/* Preset Strip */}
       <Box
         sx={{
           display: 'flex',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: 1,
-          mb: 3,
+          mb: 2.5,
           p: 1.5,
-          borderRadius: '8px',
           backgroundColor: t.bgCanvas,
           border: `1px solid ${t.borderSubtle}`,
         }}
       >
-        <Typography sx={{ fontSize: '0.78rem', color: t.textMuted, mr: 0.5 }}>
-          Quick templates:
+        <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.68rem', color: t.textMuted, mr: 0.5 }}>
+          PRESETS:
         </Typography>
         {MODEL_PRESETS.map((preset) => (
           <Button
             key={preset.name}
             size="small"
             variant="outlined"
-            startIcon={<Plus size={13} strokeWidth={1.75} />}
+            startIcon={<Plus size={12} strokeWidth={2} />}
             onClick={() => addPresetModel(preset)}
-            sx={{
-              minHeight: 28,
-              py: 0.25,
-              px: 1.25,
-              fontSize: '0.78rem',
-              fontFamily: FONT_MONO,
-            }}
+            sx={{ minHeight: 28, py: 0.2, px: 1.1, fontSize: '0.72rem', fontFamily: FONT_MONO }}
           >
             {preset.name}
           </Button>
@@ -170,60 +161,55 @@ export default function ModelsStep({ formData, setFormData }) {
         <Box
           sx={{
             textAlign: 'center',
-            py: 6,
+            py: 5.5,
             px: 3,
-            borderRadius: '10px',
             border: `1px dashed ${t.borderDefault}`,
-            backgroundColor: t.bgCanvas,
+            backgroundColor: t.bgBase,
           }}
         >
-          <Box sx={{ display: 'inline-flex', color: t.textMuted, mb: 1.5 }}>
-            <Database size={22} strokeWidth={1.5} />
-          </Box>
-          <Typography sx={{ fontSize: '0.9375rem', fontWeight: 500, color: t.textPrimary, mb: 0.5 }}>
-            No data models yet
+          <Typography sx={{ fontSize: '0.92rem', fontWeight: 600, color: t.textPrimary, mb: 0.5 }}>
+            No models defined yet
           </Typography>
-          <Typography sx={{ fontSize: '0.84rem', color: t.textSecondary, mb: 2.5 }}>
-            Add a blank model or pick a template above. You can also skip this step to generate a minimal starter.
+          <Typography sx={{ fontSize: '0.82rem', color: t.textSecondary, mb: 2 }}>
+            Add a model above or continue to generate a clean starter layout.
           </Typography>
-          <Button variant="outlined" size="small" startIcon={<Plus size={15} />} onClick={addModel}>
+          <Button size="small" variant="outlined" startIcon={<Plus size={13} />} onClick={addModel}>
             Add first model
           </Button>
         </Box>
       ) : (
-        <Stack spacing={2.5}>
+        <Stack spacing={2}>
           {formData.models.map((model, mIndex) => (
             <Box
               key={mIndex}
               sx={{
-                borderRadius: '10px',
                 border: `1px solid ${t.borderDefault}`,
-                backgroundColor: t.bgCanvas,
-                overflow: 'hidden',
+                backgroundColor: t.bgBase,
               }}
             >
+              {/* Model Header */}
               <Box
                 sx={{
-                  p: 2,
-                  borderBottom: `1px solid ${t.borderSubtle}`,
-                  backgroundColor: t.bgRaised,
+                  px: 2,
+                  py: 1.25,
+                  borderBottom: `1px solid ${t.borderDefault}`,
+                  backgroundColor: t.bgCanvas,
                   display: 'flex',
-                  flexDirection: { xs: 'column', sm: 'row' },
-                  alignItems: { xs: 'stretch', sm: 'center' },
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: 1.5,
                 }}
               >
                 <TextField
-                  label="Model name"
                   size="small"
+                  label="Model name"
                   value={model.name}
                   onChange={(e) => handleModelNameChange(mIndex, e.target.value)}
-                  sx={{ flexGrow: 1, maxWidth: { sm: 280 } }}
-                  inputProps={{ style: { fontFamily: FONT_MONO, fontSize: '0.875rem' } }}
+                  sx={{ width: { xs: '100%', sm: 210 }, '& input': { fontFamily: FONT_MONO, fontSize: '0.82rem' } }}
                 />
 
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                   <FormControlLabel
                     control={
                       <Switch
@@ -233,18 +219,17 @@ export default function ModelsStep({ formData, setFormData }) {
                       />
                     }
                     label={
-                      <Typography sx={{ fontSize: '0.8125rem', color: t.textPrimary }}>
-                        Generate CRUD
+                      <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: model.crud ? t.positive : t.textMuted }}>
+                        {model.crud ? 'CRUD ON' : 'SCHEMA ONLY'}
                       </Typography>
                     }
-                    sx={{ mr: 0 }}
                   />
-                  <Tooltip title="Delete model">
+                  <Tooltip title="Remove model">
                     <IconButton
                       size="small"
-                      aria-label="Delete model"
+                      aria-label={`Remove ${model.name || 'model'}`}
                       onClick={() => removeModel(mIndex)}
-                      sx={{ color: t.textMuted, '&:hover': { color: t.danger, bgcolor: t.dangerSubtle } }}
+                      sx={{ '&:hover': { color: t.danger, backgroundColor: t.dangerSubtle } }}
                     >
                       <Trash2 size={15} strokeWidth={1.6} />
                     </IconButton>
@@ -252,112 +237,101 @@ export default function ModelsStep({ formData, setFormData }) {
                 </Box>
               </Box>
 
+              {/* Fields */}
               <Box sx={{ p: 2 }}>
-                <Typography
-                  sx={{
-                    fontFamily: FONT_MONO,
-                    fontSize: '0.72rem',
-                    color: t.textMuted,
-                    mb: 1.5,
-                  }}
-                >
-                  Fields ({model.fields.length})
-                </Typography>
-
-                <Stack spacing={1.25}>
-                  {model.fields.map((field, fIndex) => (
-                    <Box
-                      key={fIndex}
-                      sx={{
-                        display: 'grid',
-                        gridTemplateColumns: {
-                          xs: '1fr',
-                          sm: 'minmax(120px, 1.4fr) minmax(105px, 1fr) minmax(100px, 1fr) auto auto',
-                        },
-                        gap: 1.25,
-                        alignItems: 'center',
-                        p: { xs: 1.25, sm: 0 },
-                        borderRadius: { xs: '8px', sm: 0 },
-                        border: { xs: `1px solid ${t.borderSubtle}`, sm: 'none' },
-                      }}
-                    >
-                      <TextField
-                        label="Field name"
-                        size="small"
-                        fullWidth
-                        value={field.name}
-                        onChange={(e) => handleFieldChange(mIndex, fIndex, 'name', e.target.value)}
-                        inputProps={{ style: { fontFamily: FONT_MONO, fontSize: '0.82rem' } }}
-                      />
-                      <Select
-                        size="small"
-                        fullWidth
-                        value={field.type}
-                        onChange={(e) => handleFieldChange(mIndex, fIndex, 'type', e.target.value)}
-                        inputProps={{ 'aria-label': 'Field type' }}
-                        sx={{ fontFamily: FONT_MONO, fontSize: '0.82rem', backgroundColor: t.bgRaised }}
+                {model.fields.length === 0 ? (
+                  <Typography sx={{ fontSize: '0.8rem', color: t.textMuted, mb: 1.5 }}>
+                    No fields yet. Add fields to generate schema properties and validation rules.
+                  </Typography>
+                ) : (
+                  <Stack spacing={1.25} sx={{ mb: 2 }}>
+                    {model.fields.map((field, fIndex) => (
+                      <Box
+                        key={fIndex}
+                        sx={{
+                          display: 'grid',
+                          gridTemplateColumns: {
+                            xs: '1fr',
+                            md: 'minmax(0, 1.3fr) 120px minmax(0, 1fr) auto auto 36px',
+                          },
+                          alignItems: 'center',
+                          gap: 1,
+                          pb: { xs: 1.5, md: 0 },
+                          borderBottom: {
+                            xs: fIndex < model.fields.length - 1 ? `1px solid ${t.borderSubtle}` : 'none',
+                            md: 'none',
+                          },
+                        }}
                       >
-                        <MenuItem value="String">String</MenuItem>
-                        <MenuItem value="Number">Number</MenuItem>
-                        <MenuItem value="Boolean">Boolean</MenuItem>
-                        <MenuItem value="Date">Date</MenuItem>
-                      </Select>
-                      <TextField
-                        label="Default"
-                        size="small"
-                        fullWidth
-                        value={field.default || ''}
-                        onChange={(e) => handleFieldChange(mIndex, fIndex, 'default', e.target.value)}
-                        inputProps={{ style: { fontFamily: FONT_MONO, fontSize: '0.82rem' } }}
-                      />
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                        <Tooltip title="Required">
-                          <FormControlLabel
-                            control={
-                              <Checkbox
-                                checked={Boolean(field.required)}
-                                onChange={(e) => handleFieldChange(mIndex, fIndex, 'required', e.target.checked)}
-                                inputProps={{ 'aria-label': 'Required field' }}
-                                size="small"
-                              />
-                            }
-                            label={<Typography sx={{ fontSize: '0.78rem', color: t.textSecondary }}>Req</Typography>}
-                            sx={{ mr: 0.5 }}
-                          />
-                        </Tooltip>
-                        <Tooltip title="Unique">
-                          <FormControlLabel
-                            control={
-                              <Checkbox
-                                checked={Boolean(field.unique)}
-                                onChange={(e) => handleFieldChange(mIndex, fIndex, 'unique', e.target.checked)}
-                                inputProps={{ 'aria-label': 'Unique field' }}
-                                size="small"
-                              />
-                            }
-                            label={<Typography sx={{ fontSize: '0.78rem', color: t.textSecondary }}>Unq</Typography>}
-                            sx={{ mr: 0 }}
-                          />
-                        </Tooltip>
+                        <TextField
+                          size="small"
+                          placeholder="fieldName"
+                          label="Field"
+                          value={field.name}
+                          onChange={(e) => handleFieldChange(mIndex, fIndex, 'name', e.target.value)}
+                          sx={{ '& input': { fontFamily: FONT_MONO, fontSize: '0.8rem' } }}
+                        />
+                        <Select
+                          size="small"
+                          aria-label="Field type"
+                          value={field.type || 'String'}
+                          onChange={(e) => handleFieldChange(mIndex, fIndex, 'type', e.target.value)}
+                          sx={{ fontFamily: FONT_MONO, fontSize: '0.8rem' }}
+                        >
+                          {FIELD_TYPES.map((type) => (
+                            <MenuItem key={type} value={type} sx={{ fontFamily: FONT_MONO, fontSize: '0.8rem' }}>
+                              {type}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                        <TextField
+                          size="small"
+                          placeholder="Default"
+                          label="Default"
+                          value={field.default || ''}
+                          onChange={(e) => handleFieldChange(mIndex, fIndex, 'default', e.target.value)}
+                          sx={{ '& input': { fontFamily: FONT_MONO, fontSize: '0.8rem' } }}
+                        />
+                        <FormControlLabel
+                          control={
+                            <Checkbox
+                              size="small"
+                              checked={Boolean(field.required)}
+                              onChange={(e) => handleFieldChange(mIndex, fIndex, 'required', e.target.checked)}
+                            />
+                          }
+                          label={<Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.7rem' }}>req</Typography>}
+                          sx={{ mr: 0 }}
+                        />
+                        <FormControlLabel
+                          control={
+                            <Checkbox
+                              size="small"
+                              checked={Boolean(field.unique)}
+                              onChange={(e) => handleFieldChange(mIndex, fIndex, 'unique', e.target.checked)}
+                            />
+                          }
+                          label={<Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.7rem' }}>uniq</Typography>}
+                          sx={{ mr: 0 }}
+                        />
+                        <IconButton
+                          size="small"
+                          aria-label={`Delete field ${field.name || fIndex + 1}`}
+                          onClick={() => removeField(mIndex, fIndex)}
+                          sx={{ '&:hover': { color: t.danger, backgroundColor: t.dangerSubtle } }}
+                        >
+                          <Trash2 size={14} strokeWidth={1.6} />
+                        </IconButton>
                       </Box>
-                      <IconButton
-                        size="small"
-                        aria-label="Remove field"
-                        onClick={() => removeField(mIndex, fIndex)}
-                        sx={{ justifySelf: { xs: 'end', sm: 'center' } }}
-                      >
-                        <Trash2 size={14} strokeWidth={1.6} />
-                      </IconButton>
-                    </Box>
-                  ))}
-                </Stack>
+                    ))}
+                  </Stack>
+                )}
 
                 <Button
-                  startIcon={<Plus size={14} strokeWidth={1.75} />}
                   size="small"
-                  variant="text"
+                  variant="outlined"
+                  startIcon={<Plus size={13} strokeWidth={1.8} />}
                   onClick={() => addField(mIndex)}
-                  sx={{ mt: 1.5, color: t.accentText }}
                 >
                   Add field
                 </Button>

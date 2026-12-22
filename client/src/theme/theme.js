@@ -10,22 +10,17 @@ export const getDesignTokens = (mode = 'dark') => {
       primary: {
         main: t.accent,
         light: t.accentHover,
-        dark: isDark ? '#2563EB' : '#1E40AF',
-        contrastText: '#FFFFFF',
+        dark: isDark ? '#D4AC2B' : '#6B4800',
+        contrastText: isDark ? '#111214' : '#FAF9F5',
       },
       secondary: {
         main: t.textSecondary,
         contrastText: t.bgBase,
       },
-      success: {
-        main: t.positive,
-      },
-      warning: {
-        main: t.warning,
-      },
-      error: {
-        main: t.danger,
-      },
+      success: { main: t.positive },
+      warning: { main: t.warning },
+      error: { main: t.danger },
+      info: { main: t.info },
       background: {
         default: t.bgBase,
         paper: t.bgSurface,
@@ -37,7 +32,7 @@ export const getDesignTokens = (mode = 'dark') => {
       },
       divider: t.borderSubtle,
       action: {
-        hover: isDark ? 'rgba(238, 241, 246, 0.05)' : 'rgba(15, 20, 27, 0.04)',
+        hover: isDark ? 'rgba(237, 234, 226, 0.05)' : 'rgba(21, 22, 24, 0.045)',
         selected: t.accentSubtle,
       },
       rkgn: t,
@@ -47,63 +42,18 @@ export const getDesignTokens = (mode = 'dark') => {
     },
     typography: {
       fontFamily: FONT_SANS,
-      h1: {
-        fontWeight: 500,
-        letterSpacing: '-0.03em',
-        lineHeight: 1.06,
-      },
-      h2: {
-        fontWeight: 500,
-        letterSpacing: '-0.025em',
-        lineHeight: 1.12,
-      },
-      h3: {
-        fontWeight: 500,
-        letterSpacing: '-0.02em',
-        lineHeight: 1.18,
-      },
-      h4: {
-        fontWeight: 500,
-        letterSpacing: '-0.015em',
-        lineHeight: 1.24,
-      },
-      h5: {
-        fontWeight: 500,
-        letterSpacing: '-0.01em',
-        lineHeight: 1.32,
-      },
-      h6: {
-        fontWeight: 500,
-        letterSpacing: '-0.005em',
-        lineHeight: 1.4,
-      },
-      subtitle1: {
-        fontWeight: 500,
-        lineHeight: 1.45,
-      },
-      subtitle2: {
-        fontWeight: 500,
-        fontSize: '0.875rem',
-        lineHeight: 1.45,
-      },
-      body1: {
-        fontSize: '0.9375rem',
-        lineHeight: 1.55,
-      },
-      body2: {
-        fontSize: '0.875rem',
-        lineHeight: 1.5,
-      },
-      caption: {
-        fontSize: '0.75rem',
-        lineHeight: 1.4,
-        letterSpacing: '0.01em',
-      },
-      button: {
-        textTransform: 'none',
-        fontWeight: 500,
-        letterSpacing: 0,
-      },
+      h1: { fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.05 },
+      h2: { fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.1 },
+      h3: { fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.16 },
+      h4: { fontWeight: 600, letterSpacing: '-0.015em', lineHeight: 1.22 },
+      h5: { fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3 },
+      h6: { fontWeight: 600, letterSpacing: '-0.008em', lineHeight: 1.35 },
+      subtitle1: { fontWeight: 500, lineHeight: 1.45 },
+      subtitle2: { fontWeight: 500, fontSize: '0.875rem', lineHeight: 1.45 },
+      body1: { fontSize: '0.9375rem', lineHeight: 1.55 },
+      body2: { fontSize: '0.875rem', lineHeight: 1.5 },
+      caption: { fontSize: '0.75rem', lineHeight: 1.4, letterSpacing: '0.01em' },
+      button: { textTransform: 'none', fontWeight: 600, letterSpacing: '-0.005em' },
     },
     components: {
       MuiCssBaseline: {
@@ -113,9 +63,7 @@ export const getDesignTokens = (mode = 'dark') => {
             color: t.textPrimary,
             fontFamily: FONT_SANS,
           },
-          code: {
-            fontFamily: FONT_MONO,
-          },
+          code: { fontFamily: FONT_MONO },
         },
       },
       MuiButtonBase: {
@@ -140,37 +88,32 @@ export const getDesignTokens = (mode = 'dark') => {
         },
       },
       MuiButton: {
-        defaultProps: {
-          disableElevation: true,
-        },
+        defaultProps: { disableElevation: true },
         styleOverrides: {
           root: {
             borderRadius: RADIUS.sm,
             padding: '8px 16px',
-            fontSize: '0.875rem',
-            lineHeight: 1.4,
+            fontSize: '0.84rem',
+            lineHeight: 1.35,
             minHeight: 38,
             whiteSpace: 'nowrap',
-            transition: `background-color 150ms ${EASE_STANDARD}, border-color 150ms ${EASE_STANDARD}, color 150ms ${EASE_STANDARD}, transform 120ms ${EASE_STANDARD}`,
-            '&:active': {
-              transform: 'scale(0.98)',
-            },
+            transition: `background-color 140ms ${EASE_STANDARD}, border-color 140ms ${EASE_STANDARD}, color 140ms ${EASE_STANDARD}`,
+            '&:active': { transform: 'translateY(1px)' },
           },
           sizeSmall: {
             minHeight: 32,
             padding: '5px 12px',
-            fontSize: '0.8125rem',
+            fontSize: '0.8rem',
           },
           sizeLarge: {
             minHeight: 44,
-            padding: '10px 20px',
-            fontSize: '0.9375rem',
+            padding: '10px 22px',
+            fontSize: '0.9rem',
           },
           containedPrimary: {
             backgroundColor: t.btnPrimaryBg,
             color: t.btnPrimaryText,
             border: `1px solid ${t.btnPrimaryBg}`,
-            boxShadow: isDark ? t.insetHighlight : 'none',
             '&:hover': {
               backgroundColor: t.btnPrimaryHover,
               borderColor: t.btnPrimaryHover,
@@ -191,7 +134,7 @@ export const getDesignTokens = (mode = 'dark') => {
             },
           },
           outlinedError: {
-            borderColor: isDark ? 'rgba(248, 113, 113, 0.35)' : 'rgba(220, 38, 38, 0.3)',
+            borderColor: isDark ? 'rgba(224, 82, 99, 0.42)' : 'rgba(180, 35, 52, 0.36)',
             color: t.danger,
             '&:hover': {
               borderColor: t.danger,
@@ -212,7 +155,7 @@ export const getDesignTokens = (mode = 'dark') => {
           root: {
             borderRadius: RADIUS.sm,
             color: t.textSecondary,
-            transition: `background-color 150ms ${EASE_STANDARD}, color 150ms ${EASE_STANDARD}`,
+            transition: `background-color 140ms ${EASE_STANDARD}, color 140ms ${EASE_STANDARD}`,
             '&:hover': {
               backgroundColor: t.bgRaised,
               color: t.textPrimary,
@@ -221,42 +164,35 @@ export const getDesignTokens = (mode = 'dark') => {
         },
       },
       MuiCard: {
-        defaultProps: {
-          elevation: 0,
-        },
+        defaultProps: { elevation: 0 },
         styleOverrides: {
           root: {
-            borderRadius: RADIUS.md,
+            borderRadius: RADIUS.sm,
             backgroundColor: t.bgSurface,
             backgroundImage: 'none',
             border: `1px solid ${t.borderSubtle}`,
-            boxShadow: t.shadowSurface,
+            boxShadow: 'none',
           },
         },
       },
       MuiPaper: {
-        defaultProps: {
-          elevation: 0,
-        },
+        defaultProps: { elevation: 0 },
         styleOverrides: {
           root: {
             backgroundImage: 'none',
             backgroundColor: t.bgSurface,
             border: `1px solid ${t.borderSubtle}`,
-            borderRadius: RADIUS.md,
+            borderRadius: RADIUS.sm,
             color: t.textPrimary,
           },
         },
       },
       MuiAppBar: {
-        defaultProps: {
-          elevation: 0,
-        },
+        defaultProps: { elevation: 0 },
         styleOverrides: {
           root: {
-            backgroundColor: isDark ? 'rgba(11, 13, 16, 0.86)' : 'rgba(248, 249, 251, 0.88)',
-            backdropFilter: 'blur(12px)',
-            borderBottom: `1px solid ${t.borderSubtle}`,
+            backgroundColor: t.bgCanvas,
+            borderBottom: `1px solid ${t.borderDefault}`,
             borderTop: 'none',
             borderLeft: 'none',
             borderRight: 'none',
@@ -270,7 +206,7 @@ export const getDesignTokens = (mode = 'dark') => {
           paper: {
             backgroundColor: t.bgCanvas,
             borderRadius: 0,
-            borderRight: `1px solid ${t.borderSubtle}`,
+            borderRight: `1px solid ${t.borderDefault}`,
             borderTop: 'none',
             borderBottom: 'none',
             borderLeft: 'none',
@@ -284,40 +220,32 @@ export const getDesignTokens = (mode = 'dark') => {
             border: `1px solid ${t.borderDefault}`,
             borderRadius: RADIUS.sm,
             boxShadow: t.shadowOverlay,
-            marginTop: 6,
+            marginTop: 4,
           },
         },
       },
       MuiMenuItem: {
         styleOverrides: {
           root: {
-            fontSize: '0.875rem',
+            fontSize: '0.84rem',
             minHeight: 36,
             borderRadius: RADIUS.xs,
             margin: '2px 4px',
-            '&:hover': {
-              backgroundColor: t.bgRaised,
-            },
+            '&:hover': { backgroundColor: t.bgRaised },
           },
         },
       },
       MuiTextField: {
-        defaultProps: {
-          variant: 'outlined',
-        },
+        defaultProps: { variant: 'outlined' },
         styleOverrides: {
           root: {
             '& .MuiOutlinedInput-root': {
               borderRadius: RADIUS.sm,
-              backgroundColor: t.bgRaised,
-              fontSize: '0.9375rem',
-              transition: `border-color 150ms ${EASE_STANDARD}, background-color 150ms ${EASE_STANDARD}`,
-              '& fieldset': {
-                borderColor: t.borderSubtle,
-              },
-              '&:hover fieldset': {
-                borderColor: t.borderDefault,
-              },
+              backgroundColor: t.bgSurface,
+              fontSize: '0.9rem',
+              transition: `border-color 140ms ${EASE_STANDARD}, background-color 140ms ${EASE_STANDARD}`,
+              '& fieldset': { borderColor: t.borderDefault },
+              '&:hover fieldset': { borderColor: t.borderStrong },
               '&.Mui-focused fieldset': {
                 borderColor: t.accent,
                 borderWidth: 1,
@@ -337,6 +265,7 @@ export const getDesignTokens = (mode = 'dark') => {
         styleOverrides: {
           outlined: {
             borderRadius: RADIUS.sm,
+            backgroundColor: t.bgSurface,
           },
         },
       },
@@ -344,7 +273,8 @@ export const getDesignTokens = (mode = 'dark') => {
         styleOverrides: {
           root: {
             borderRadius: RADIUS.xs,
-            fontSize: '0.75rem',
+            fontSize: '0.72rem',
+            fontFamily: FONT_MONO,
             fontWeight: 500,
             height: 24,
           },
@@ -354,26 +284,26 @@ export const getDesignTokens = (mode = 'dark') => {
         styleOverrides: {
           root: {
             borderRadius: RADIUS.sm,
-            border: `1px solid ${t.borderSubtle}`,
-            fontSize: '0.875rem',
+            border: `1px solid ${t.borderDefault}`,
+            fontSize: '0.84rem',
+            backgroundImage: 'none',
           },
         },
       },
       MuiDivider: {
         styleOverrides: {
-          root: {
-            borderColor: t.borderSubtle,
-          },
+          root: { borderColor: t.borderSubtle },
         },
       },
       MuiTooltip: {
         styleOverrides: {
           tooltip: {
-            backgroundColor: isDark ? '#222832' : '#0F141B',
-            color: '#EEF1F6',
-            fontSize: '0.75rem',
+            backgroundColor: isDark ? '#2A2E35' : '#151618',
+            color: '#EDEAE2',
+            fontSize: '0.72rem',
+            fontFamily: FONT_MONO,
             borderRadius: RADIUS.xs,
-            border: `1px solid ${t.borderSubtle}`,
+            border: `1px solid ${isDark ? 'rgba(237, 234, 226, 0.16)' : 'rgba(21, 22, 24, 0.12)'}`,
           },
         },
       },
@@ -381,7 +311,7 @@ export const getDesignTokens = (mode = 'dark') => {
         styleOverrides: {
           switchBase: {
             '&.Mui-checked': {
-              color: '#FFFFFF',
+              color: isDark ? '#111214' : '#FAF9F5',
               '& + .MuiSwitch-track': {
                 backgroundColor: t.accent,
                 opacity: 1,
@@ -391,6 +321,29 @@ export const getDesignTokens = (mode = 'dark') => {
           track: {
             backgroundColor: t.borderStrong,
             opacity: 1,
+          },
+        },
+      },
+      MuiCheckbox: {
+        styleOverrides: {
+          root: {
+            color: t.textMuted,
+            '&.Mui-checked': {
+              color: t.accent,
+            },
+          },
+        },
+      },
+      MuiLinearProgress: {
+        styleOverrides: {
+          root: {
+            borderRadius: 0,
+            backgroundColor: t.bgRaised,
+            height: 3,
+          },
+          bar: {
+            borderRadius: 0,
+            backgroundColor: t.accent,
           },
         },
       },

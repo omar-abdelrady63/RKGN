@@ -1,14 +1,17 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState, useMemo, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
+import { ThemeProvider, CssBaseline } from '@mui/material';
+import { createTheme } from '@mui/material/styles';
 import { AuthProvider } from './context/AuthContext';
+import ColorModeContext from './context/ColorModeContext';
+import { getDesignTokens } from './theme/theme';
+import { FONT_MONO } from './theme/tokens';
 import MainLayout from './components/layout/MainLayout';
 import PrivateRoute from './components/PrivateRoute';
 import AnalyticsTracker from './components/AnalyticsTracker';
 
-// Route-level code splitting keeps the initial bundle small; Monaco and the
-// heavier pages only download when the visitor opens them.
-const LandingPage = lazy(() => import('./pages/LandingPage'));
+import LandingPage from './pages/LandingPage';
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const CreateProject = lazy(() => import('./pages/CreateProject'));
 const Login = lazy(() => import('./pages/Login'));
@@ -34,7 +37,9 @@ function RouteFallback() {
         placeItems: 'center',
         minHeight: '60vh',
         color: 'var(--rkgn-text-secondary)',
-        fontSize: '0.9375rem',
+        fontFamily: FONT_MONO,
+        fontSize: '0.8125rem',
+        letterSpacing: '0.02em',
       }}
     >
       Loading…
@@ -43,38 +48,72 @@ function RouteFallback() {
 }
 
 function App() {
+  const [mode, setMode] = useState(() =>
+    localStorage.getItem('themeMode') === 'light' ? 'light' : 'dark'
+  );
+
+  const theme = useMemo(() => createTheme(getDesignTokens(mode)), [mode]);
+
+  useEffect(() => {
+    const resolvedTheme = mode === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = resolvedTheme;
+    const schemeMeta = document.querySelector('meta[name="color-scheme"]');
+    if (schemeMeta) schemeMeta.content = resolvedTheme;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.content = resolvedTheme === 'light' ? '#F2F0E9' : '#111214';
+  }, [mode]);
+
+  const colorMode = useMemo(
+    () => ({
+      mode,
+      toggleColorMode: () => {
+        setMode((prev) => {
+          const next = prev === 'light' ? 'dark' : 'light';
+          localStorage.setItem('themeMode', next);
+          return next;
+        });
+      },
+    }),
+    [mode]
+  );
+
   return (
-    <Router>
-      <AnalyticsTracker />
-      <AuthProvider>
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
+    <ColorModeContext.Provider value={colorMode}>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <Router>
+          <AnalyticsTracker />
+          <AuthProvider>
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
+                <Route path="/" element={<LandingPage />} />
 
-            <Route element={<MainLayout />}>
-              <Route path="/templates" element={<Templates />} />
-              <Route path="/share/:token" element={<SharedProject />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/signup" element={<Signup />} />
-              <Route path="/verify-email" element={<VerifyEmail />} />
-              <Route path="/auth/success" element={<AuthSuccess />} />
-              <Route path="/forgot-password" element={<ForgotPassword />} />
-              <Route path="/reset-password/:resetToken" element={<ResetPassword />} />
+                <Route element={<MainLayout />}>
+                  <Route path="/templates" element={<Templates />} />
+                  <Route path="/share/:token" element={<SharedProject />} />
+                  <Route path="/login" element={<Login />} />
+                  <Route path="/signup" element={<Signup />} />
+                  <Route path="/verify-email" element={<VerifyEmail />} />
+                  <Route path="/auth/success" element={<AuthSuccess />} />
+                  <Route path="/forgot-password" element={<ForgotPassword />} />
+                  <Route path="/reset-password/:resetToken" element={<ResetPassword />} />
 
-              <Route element={<PrivateRoute />}>
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/create" element={<CreateProject />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/project/:id" element={<ProjectViewer />} />
-                <Route path="/project/:id/edit" element={<EditProject />} />
-                <Route path="/settings" element={<Settings />} />
-              </Route>
-            </Route>
-          </Routes>
-        </Suspense>
-      </AuthProvider>
-      <Analytics />
-    </Router>
+                  <Route element={<PrivateRoute />}>
+                    <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/create" element={<CreateProject />} />
+                    <Route path="/profile" element={<Profile />} />
+                    <Route path="/project/:id" element={<ProjectViewer />} />
+                    <Route path="/project/:id/edit" element={<EditProject />} />
+                    <Route path="/settings" element={<Settings />} />
+                  </Route>
+                </Route>
+              </Routes>
+            </Suspense>
+          </AuthProvider>
+          <Analytics />
+        </Router>
+      </ThemeProvider>
+    </ColorModeContext.Provider>
   );
 }
 

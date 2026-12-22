@@ -8,8 +8,8 @@ import {
   CircularProgress,
   IconButton,
   Button,
-  Collapse,
   Snackbar,
+  Alert,
   Tooltip,
   TextField,
   InputAdornment,
@@ -19,13 +19,8 @@ import {
   Stack,
 } from '@mui/material';
 import {
-  Folder,
-  FolderOpen,
-  FileCode2,
   ArrowLeft,
   Download,
-  ChevronRight,
-  ChevronDown,
   Save,
   Sparkles,
   Send,
@@ -37,6 +32,7 @@ import {
   History,
   Share2,
   FolderGit2,
+  X,
 } from 'lucide-react';
 import Editor from '@monaco-editor/react';
 import JSZip from 'jszip';
@@ -49,10 +45,10 @@ import {
   getAiUsage,
 } from '../services/api';
 import { getStackMeta, getDatabaseMeta } from '../data/stacks';
-import { buildFileTree, sortFileNodes, getLanguageFromFilename } from '../utils/fileTree';
-import { FONT_MONO, EASE_STANDARD } from '../theme/tokens';
-import Swal from 'sweetalert2';
+import { buildFileTree, getLanguageFromFilename } from '../utils/fileTree';
+import { FONT_MONO, EASE_STANDARD, getStackColor } from '../theme/tokens';
 import SEO from '../components/SEO';
+import RepoFileTree from '../components/ide/RepoFileTree';
 import VersionHistoryDialog from '../components/ide/VersionHistoryDialog';
 import ShareDialog from '../components/ide/ShareDialog';
 import GitHubExportDialog from '../components/ide/GitHubExportDialog';
@@ -70,113 +66,15 @@ const AI_PROJECT_PROMPTS = [
   'Add pagination and search filtering to list endpoints',
 ];
 
-function FileTreeItem({ item, onSelect, selectedPath, depth = 0, tokens }) {
-  const [open, setOpen] = useState(depth < 1);
-  const children = useMemo(() => sortFileNodes(item.children), [item.children]);
-  const hasChildren = children.length > 0;
-  const isSelected = item.path === selectedPath;
-
-  const handleClick = () => {
-    if (item.type === 'folder') {
-      setOpen((prev) => !prev);
-    } else {
-      onSelect(item);
-    }
-  };
-
-  return (
-    <>
-      <ListItemButton
-        selected={isSelected}
-        onClick={handleClick}
-        sx={{
-          pl: `${10 + depth * 14}px`,
-          pr: 1.25,
-          py: 0.45,
-          minHeight: 30,
-          borderRadius: '6px',
-          mx: 0.75,
-          mb: 0.25,
-          color: isSelected ? tokens.textPrimary : tokens.textSecondary,
-          backgroundColor: isSelected ? `${tokens.accentSubtle} !important` : 'transparent',
-          '&:hover': {
-            backgroundColor: isSelected ? tokens.accentSubtle : tokens.bgRaised,
-            color: tokens.textPrimary,
-          },
-        }}
-      >
-        <Box
-          sx={{
-            width: 14,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            mr: 0.5,
-            color: tokens.textMuted,
-            flexShrink: 0,
-          }}
-        >
-          {item.type === 'folder' &&
-            (open ? <ChevronDown size={13} strokeWidth={1.7} /> : <ChevronRight size={13} strokeWidth={1.7} />)}
-        </Box>
-        <Box
-          sx={{
-            width: 16,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            mr: 0.85,
-            color: item.type === 'folder' ? tokens.accentText : isSelected ? tokens.accentText : tokens.textMuted,
-            flexShrink: 0,
-          }}
-        >
-          {item.type === 'folder' ? (
-            open ? <FolderOpen size={14} strokeWidth={1.6} /> : <Folder size={14} strokeWidth={1.6} />
-          ) : (
-            <FileCode2 size={14} strokeWidth={1.6} />
-          )}
-        </Box>
-        <Typography
-          sx={{
-            fontFamily: FONT_MONO,
-            fontSize: '0.78rem',
-            fontWeight: isSelected ? 500 : 400,
-            color: 'inherit',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {item.name}
-        </Typography>
-      </ListItemButton>
-      {hasChildren && (
-        <Collapse in={open} timeout="auto" unmountOnExit>
-          <List component="div" disablePadding>
-            {children.map((child) => (
-              <FileTreeItem
-                key={child.path}
-                item={child}
-                onSelect={onSelect}
-                selectedPath={selectedPath}
-                depth={depth + 1}
-                tokens={tokens}
-              />
-            ))}
-          </List>
-        </Collapse>
-      )}
-    </>
-  );
-}
-
 export default function ProjectViewer() {
   const { id } = useParams();
   const navigate = useNavigate();
   const theme = useTheme();
   const t = theme.palette.rkgn;
-  const isDark = theme.palette.mode === 'dark';
+  const mode = theme.palette.mode;
+  const isDark = mode === 'dark';
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const isNarrow = useMediaQuery(theme.breakpoints.down('lg'));
 
   const [project, setProject] = useState(null);
   const [fileTree, setFileTree] = useState({});
@@ -186,28 +84,28 @@ export default function ProjectViewer() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [autoSave, setAutoSave] = useState(false);
-  const [unsavedChanges, setUnsavedChanges] = useState(false);
+  const [dirtyPaths, setDirtyPaths] = useState(() => new Set());
   const [validationErrors, setValidationErrors] = useState([]);
-  const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [toast, setToast] = useState({ open: false, text: '', severity: 'success' });
+
   const [aiInstruction, setAiInstruction] = useState('');
   const [aiScope, setAiScope] = useState('file');
+  const [aiPanelOpen, setAiPanelOpen] = useState(true);
   const [isAiProcessing, setIsAiProcessing] = useState(false);
   const [aiUsage, setAiUsage] = useState(null);
   const [aiProjectPlan, setAiProjectPlan] = useState(null);
+
   const [historyOpen, setHistoryOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [githubOpen, setGithubOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [fileSearch, setFileSearch] = useState('');
-  const [snackbarMessage, setSnackbarMessage] = useState('Changes saved locally');
 
   const editorRef = useRef(null);
 
-  const swalTheme = {
-    background: t.bgSurface,
-    color: t.textPrimary,
-    customClass: { popup: 'rkgn-swal' },
-  };
+  const showToast = useCallback((text, severity = 'success') => {
+    setToast({ open: true, text, severity });
+  }, []);
 
   const loadProjectWorkspace = useCallback(async () => {
     if (!id) return;
@@ -218,8 +116,7 @@ export default function ProjectViewer() {
       ]);
 
       setProject(projectRes.data);
-      const tree = buildFileTree(filesRes.data);
-      setFileTree(tree);
+      setFileTree(buildFileTree(filesRes.data));
 
       const flat = {};
       filesRes.data.forEach((f) => {
@@ -235,7 +132,7 @@ export default function ProjectViewer() {
         setSelectedFile(null);
         setEditorContent('');
       }
-      setUnsavedChanges(false);
+      setDirtyPaths(new Set());
       setValidationErrors([]);
       setError('');
     } catch (err) {
@@ -251,32 +148,40 @@ export default function ProjectViewer() {
     if (storedAutoSave !== null) {
       setAutoSave(storedAutoSave === 'true');
     }
-
     loadProjectWorkspace();
-
     getAiUsage()
       .then((res) => setAiUsage(res.data || null))
       .catch(() => {});
   }, [loadProjectWorkspace]);
+
+  const unsavedChanges = selectedFile ? dirtyPaths.has(selectedFile.path) : false;
+
+  const handleManualSave = useCallback(() => {
+    if (!selectedFile) return;
+    setFlatFiles((prev) => ({
+      ...prev,
+      [selectedFile.path]: { ...prev[selectedFile.path], content: editorContent },
+    }));
+    setDirtyPaths((prev) => {
+      const next = new Set(prev);
+      next.delete(selectedFile.path);
+      return next;
+    });
+    showToast('Changes saved locally', 'success');
+  }, [selectedFile, editorContent, showToast]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         if (!autoSave && unsavedChanges && validationErrors.length === 0 && selectedFile) {
-          setFlatFiles((prev) => ({
-            ...prev,
-            [selectedFile.path]: { ...prev[selectedFile.path], content: editorContent },
-          }));
-          setUnsavedChanges(false);
-          setSnackbarMessage('Changes saved locally');
-          setSnackbarOpen(true);
+          handleManualSave();
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [autoSave, unsavedChanges, validationErrors.length, selectedFile, editorContent]);
+  }, [autoSave, unsavedChanges, validationErrors.length, selectedFile, handleManualSave]);
 
   const handleFileSelect = (fileItem) => {
     if (selectedFile) {
@@ -285,102 +190,40 @@ export default function ProjectViewer() {
         [selectedFile.path]: { ...prev[selectedFile.path], content: editorContent },
       }));
     }
-
     setSelectedFile(fileItem);
-    const currentFileState = flatFiles[fileItem.path] || fileItem;
-    setEditorContent(currentFileState.content);
-    setUnsavedChanges(false);
+    const current = flatFiles[fileItem.path] || fileItem;
+    setEditorContent(current.content ?? '');
     setValidationErrors([]);
+    if (isMobile) setMobileDrawerOpen(false);
   };
 
   const handleEditorChange = (value) => {
     const nextValue = value ?? '';
     setEditorContent(nextValue);
-    if (autoSave && selectedFile) {
+    if (!selectedFile) return;
+
+    if (autoSave) {
       setFlatFiles((prev) => ({
         ...prev,
         [selectedFile.path]: { ...prev[selectedFile.path], content: nextValue },
       }));
     } else {
-      setUnsavedChanges(true);
+      setDirtyPaths((prev) => {
+        const next = new Set(prev);
+        next.add(selectedFile.path);
+        return next;
+      });
     }
   };
 
-  const handleManualSave = () => {
-    if (!selectedFile) return;
-    setFlatFiles((prev) => ({
-      ...prev,
-      [selectedFile.path]: { ...prev[selectedFile.path], content: editorContent },
-    }));
-    setUnsavedChanges(false);
-    setSnackbarMessage('Changes saved locally');
-    setSnackbarOpen(true);
-  };
-
   const handleEditorValidation = (markers) => {
-    const errors = markers.filter((m) => m.severity === 8);
-    setValidationErrors(errors);
+    setValidationErrors(markers.filter((m) => m.severity === 8));
   };
 
   const handleDownloadFile = () => {
     if (!selectedFile) return;
     const blob = new Blob([editorContent], { type: 'text/plain' });
-    const filename = selectedFile.name || selectedFile.path.split('/').pop() || 'file.txt';
-    saveAs(blob, filename);
-  };
-
-  const handleDownloadProject = async () => {
-    if (!project) return;
-
-    try {
-      const filesToZip = { ...flatFiles };
-      if (selectedFile) {
-        filesToZip[selectedFile.path] = {
-          ...filesToZip[selectedFile.path],
-          path: selectedFile.path,
-          content: editorContent,
-        };
-      }
-
-      const zip = new JSZip();
-      Object.values(filesToZip).forEach((file) => {
-        zip.file(file.path, file.content);
-      });
-
-      const content = await zip.generateAsync({ type: 'blob' });
-      saveAs(content, `${project.projectSlug || 'project'}.zip`);
-
-      Swal.fire({
-        ...swalTheme,
-        icon: 'success',
-        title: 'Archive exported',
-        text: 'Project ZIP downloaded with your current edits.',
-        timer: 1800,
-        showConfirmButton: false,
-      });
-    } catch (err) {
-      console.error(err);
-      Swal.fire({
-        ...swalTheme,
-        icon: 'error',
-        title: 'Export failed',
-        text: 'Could not package the ZIP archive.',
-      });
-    }
-  };
-
-  const handleNavigateToError = (marker) => {
-    if (editorRef.current) {
-      editorRef.current.revealPosition({
-        lineNumber: marker.startLineNumber,
-        column: marker.startColumn,
-      });
-      editorRef.current.setPosition({
-        lineNumber: marker.startLineNumber,
-        column: marker.startColumn,
-      });
-      editorRef.current.focus();
-    }
+    saveAs(blob, selectedFile.name || selectedFile.path.split('/').pop() || 'file.txt');
   };
 
   const getCurrentFilesSnapshot = useCallback(() => {
@@ -397,6 +240,28 @@ export default function ProjectViewer() {
       content: f.content ?? '',
     }));
   }, [flatFiles, selectedFile, editorContent]);
+
+  const handleDownloadProject = async () => {
+    if (!project) return;
+    try {
+      const filesToZip = getCurrentFilesSnapshot();
+      const zip = new JSZip();
+      filesToZip.forEach((f) => zip.file(f.path, f.content));
+      const content = await zip.generateAsync({ type: 'blob' });
+      saveAs(content, `${project.projectSlug || 'project'}.zip`);
+      showToast('Project ZIP downloaded with current edits.', 'success');
+    } catch (err) {
+      console.error(err);
+      showToast('Could not package ZIP archive.', 'error');
+    }
+  };
+
+  const handleNavigateToError = (marker) => {
+    if (!editorRef.current) return;
+    editorRef.current.revealPosition({ lineNumber: marker.startLineNumber, column: marker.startColumn });
+    editorRef.current.setPosition({ lineNumber: marker.startLineNumber, column: marker.startColumn });
+    editorRef.current.focus();
+  };
 
   const handleAiEdit = async (customPrompt) => {
     const promptText = (typeof customPrompt === 'string' ? customPrompt : aiInstruction).trim();
@@ -419,13 +284,10 @@ export default function ProjectViewer() {
         setAiInstruction('');
       } catch (err) {
         console.error(err);
-        const msg = err.response?.data?.msg || err.response?.data?.message || 'Could not process the project-wide AI instruction.';
-        Swal.fire({
-          ...swalTheme,
-          icon: 'error',
-          title: 'Project AI iteration failed',
-          text: msg,
-        });
+        showToast(
+          err.response?.data?.msg || err.response?.data?.message || 'Project AI iteration failed.',
+          'error'
+        );
       } finally {
         setIsAiProcessing(false);
       }
@@ -433,7 +295,6 @@ export default function ProjectViewer() {
     }
 
     if (!selectedFile) return;
-
     setIsAiProcessing(true);
     try {
       const res = await aiEditCode({
@@ -442,30 +303,18 @@ export default function ProjectViewer() {
         fileContext: selectedFile.path,
         language: getLanguageFromFilename(selectedFile.path),
       });
-
       if (res.data?.usage) setAiUsage(res.data.usage);
-
       if (res.data.updatedCode) {
         handleEditorChange(res.data.updatedCode);
         setAiInstruction('');
-        Swal.fire({
-          ...swalTheme,
-          icon: 'success',
-          title: 'File updated',
-          text: 'Gemini applied your requested edit to this file.',
-          timer: 1500,
-          showConfirmButton: false,
-        });
+        showToast('Gemini applied your edit to this file.', 'success');
       }
     } catch (err) {
       console.error(err);
-      const msg = err.response?.data?.msg || err.response?.data?.message || 'Could not process the edit instruction. Please try again.';
-      Swal.fire({
-        ...swalTheme,
-        icon: 'error',
-        title: 'AI edit failed',
-        text: msg,
-      });
+      showToast(
+        err.response?.data?.msg || err.response?.data?.message || 'AI edit failed. Please try again.',
+        'error'
+      );
     } finally {
       setIsAiProcessing(false);
     }
@@ -486,10 +335,7 @@ export default function ProjectViewer() {
       if (change.action === 'delete') {
         delete nextFlat[change.path];
       } else {
-        nextFlat[change.path] = {
-          path: change.path,
-          content: change.content ?? '',
-        };
+        nextFlat[change.path] = { path: change.path, content: change.content ?? '' };
         if (!firstTouchedPath) firstTouchedPath = change.path;
       }
     }
@@ -498,27 +344,24 @@ export default function ProjectViewer() {
     setFlatFiles(nextFlat);
     setFileTree(buildFileTree(nextFilesArray));
 
-    const targetPath = (selectedFile && nextFlat[selectedFile.path])
-      ? selectedFile.path
-      : (firstTouchedPath && nextFlat[firstTouchedPath])
+    const targetPath =
+      selectedFile && nextFlat[selectedFile.path]
+        ? selectedFile.path
+        : firstTouchedPath && nextFlat[firstTouchedPath]
         ? firstTouchedPath
         : nextFilesArray[0]?.path;
 
     if (targetPath && nextFlat[targetPath]) {
-      setSelectedFile({
-        ...nextFlat[targetPath],
-        name: targetPath.split('/').pop(),
-      });
+      setSelectedFile({ ...nextFlat[targetPath], name: targetPath.split('/').pop() });
       setEditorContent(nextFlat[targetPath].content ?? '');
     } else {
       setSelectedFile(null);
       setEditorContent('');
     }
 
-    setUnsavedChanges(false);
+    setDirtyPaths(new Set());
     setAiProjectPlan(null);
-    setSnackbarMessage(`Applied ${changes.length} AI ${changes.length === 1 ? 'change' : 'changes'}`);
-    setSnackbarOpen(true);
+    showToast(`Applied ${changes.length} AI ${changes.length === 1 ? 'change' : 'changes'}.`, 'success');
   };
 
   const filteredFlatFiles = useMemo(() => {
@@ -530,13 +373,14 @@ export default function ProjectViewer() {
   const totalFiles = Object.keys(flatFiles).length;
   const stackMeta = getStackMeta(project?.framework || project?.language);
   const dbMeta = getDatabaseMeta(project?.database?.type);
+  const stackColor = getStackColor(stackMeta.framework, mode);
 
   if (loading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', height: '80vh', alignItems: 'center', gap: 1.5 }}>
-        <CircularProgress size={24} />
-        <Typography sx={{ fontSize: '0.875rem', color: t.textSecondary }}>
-          Generating repository files...
+        <CircularProgress size={20} />
+        <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.8rem', color: t.textSecondary }}>
+          Generating repository files…
         </Typography>
       </Box>
     );
@@ -545,7 +389,9 @@ export default function ProjectViewer() {
   if (error) {
     return (
       <Box sx={{ p: 4 }}>
-        <Typography sx={{ color: t.danger, mb: 2 }}>{error}</Typography>
+        <Alert severity="error" sx={{ mb: 2, maxWidth: 480 }}>
+          {error}
+        </Alert>
         <Button variant="outlined" onClick={() => navigate('/dashboard')}>
           Back to projects
         </Button>
@@ -565,20 +411,17 @@ export default function ProjectViewer() {
       <Box
         sx={{
           px: 1.75,
-          py: 1.25,
+          py: 1.15,
           borderBottom: `1px solid ${t.borderSubtle}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
         }}
       >
-        <Typography sx={{ fontSize: '0.8125rem', fontWeight: 500, color: t.textPrimary }}>
-          Explorer
+        <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.68rem', letterSpacing: '0.07em', color: t.textMuted }}>
+          EXPLORER
         </Typography>
-        <Typography
-          className="tabular-nums"
-          sx={{ fontFamily: FONT_MONO, fontSize: '0.7rem', color: t.textMuted }}
-        >
+        <Typography className="tabular-nums" sx={{ fontFamily: FONT_MONO, fontSize: '0.68rem', color: t.textMuted }}>
           {totalFiles} files
         </Typography>
       </Box>
@@ -587,7 +430,7 @@ export default function ProjectViewer() {
         <TextField
           fullWidth
           size="small"
-          placeholder="Filter files"
+          placeholder="Filter files…"
           value={fileSearch}
           onChange={(e) => setFileSearch(e.target.value)}
           InputProps={{
@@ -596,55 +439,46 @@ export default function ProjectViewer() {
                 <Search size={13} strokeWidth={1.6} color={t.textMuted} />
               </InputAdornment>
             ),
-            sx: {
-              fontSize: '0.8rem',
-              height: 32,
-              backgroundColor: t.bgSurface,
-            },
+            endAdornment: fileSearch ? (
+              <InputAdornment position="end">
+                <IconButton size="small" aria-label="Clear filter" onClick={() => setFileSearch('')} edge="end">
+                  <X size={12} />
+                </IconButton>
+              </InputAdornment>
+            ) : null,
+            sx: { fontSize: '0.78rem', height: 32, fontFamily: FONT_MONO },
           }}
         />
       </Box>
 
-      <Box sx={{ flexGrow: 1, overflowY: 'auto', py: 1 }}>
+      <Box sx={{ flexGrow: 1, overflowY: 'auto' }}>
         {fileSearch.trim() ? (
           filteredFlatFiles.length === 0 ? (
-            <Typography sx={{ px: 2, py: 2, fontSize: '0.78rem', color: t.textMuted }}>
+            <Typography sx={{ px: 2, py: 2, fontFamily: FONT_MONO, fontSize: '0.74rem', color: t.textMuted }}>
               No files match &ldquo;{fileSearch}&rdquo;
             </Typography>
           ) : (
-            <List component="nav" dense disablePadding>
+            <List disablePadding dense sx={{ py: 0.5 }}>
               {filteredFlatFiles.map((file) => {
                 const isSelected = file.path === selectedFile?.path;
+                const isDirty = dirtyPaths.has(file.path);
                 return (
                   <ListItemButton
                     key={file.path}
                     selected={isSelected}
-                    onClick={() => {
-                      handleFileSelect({
-                        ...file,
-                        name: file.path.split('/').pop(),
-                      });
-                      setMobileDrawerOpen(false);
-                    }}
+                    onClick={() => handleFileSelect(file)}
                     sx={{
-                      mx: 0.75,
-                      mb: 0.25,
-                      py: 0.5,
-                      px: 1.25,
-                      borderRadius: '6px',
-                      backgroundColor: isSelected ? `${t.accentSubtle} !important` : 'transparent',
+                      px: 1.75,
+                      py: 0.6,
+                      borderRadius: 0,
+                      borderLeft: `2px solid ${isDirty || isSelected ? t.accent : 'transparent'}`,
+                      backgroundColor: isSelected ? `${t.bgRaised} !important` : 'transparent',
                     }}
                   >
-                    <FileCode2
-                      size={13}
-                      strokeWidth={1.6}
-                      color={isSelected ? t.accentText : t.textMuted}
-                      style={{ marginRight: 8, flexShrink: 0 }}
-                    />
                     <Typography
                       sx={{
                         fontFamily: FONT_MONO,
-                        fontSize: '0.75rem',
+                        fontSize: '0.74rem',
                         color: isSelected ? t.textPrimary : t.textSecondary,
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -659,21 +493,171 @@ export default function ProjectViewer() {
             </List>
           )
         ) : (
-          <List component="nav" dense disablePadding>
-            {sortFileNodes(fileTree).map((item) => (
-              <FileTreeItem
-                key={item.path}
-                item={item}
-                onSelect={(file) => {
-                  handleFileSelect(file);
-                  setMobileDrawerOpen(false);
-                }}
-                selectedPath={selectedFile?.path}
-                tokens={t}
-              />
-            ))}
-          </List>
+          <RepoFileTree
+            nodes={fileTree}
+            selectedPath={selectedFile?.path}
+            onSelect={handleFileSelect}
+            dirtyPaths={dirtyPaths}
+            tokens={t}
+          />
         )}
+      </Box>
+    </Box>
+  );
+
+  const aiInspectorContent = (
+    <Box
+      sx={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        backgroundColor: t.bgCanvas,
+      }}
+    >
+      <Box
+        sx={{
+          px: 2,
+          py: 1.15,
+          borderBottom: `1px solid ${t.borderSubtle}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.85 }}>
+          <Sparkles size={14} strokeWidth={1.7} color={t.accentText} />
+          <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.68rem', letterSpacing: '0.07em', color: t.textPrimary }}>
+            GEMINI AI
+          </Typography>
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          {aiUsage && (
+            <Typography className="tabular-nums" sx={{ fontFamily: FONT_MONO, fontSize: '0.68rem', color: t.textMuted }}>
+              {aiUsage.remaining}/{aiUsage.limit} left
+            </Typography>
+          )}
+          {isNarrow && (
+            <IconButton size="small" aria-label="Close AI panel" onClick={() => setAiPanelOpen(false)}>
+              <X size={14} />
+            </IconButton>
+          )}
+        </Box>
+      </Box>
+
+      {/* Scope Tabs */}
+      <Box
+        role="tablist"
+        aria-label="AI edit scope"
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          borderBottom: `1px solid ${t.borderDefault}`,
+          backgroundColor: t.bgBase,
+        }}
+      >
+        {[
+          { id: 'file', label: 'Current file' },
+          { id: 'project', label: 'Whole project' },
+        ].map((scope) => {
+          const active = aiScope === scope.id;
+          return (
+            <Box
+              key={scope.id}
+              component="button"
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setAiScope(scope.id)}
+              sx={{
+                appearance: 'none',
+                py: 1.1,
+                border: 'none',
+                borderBottom: active ? `2px solid ${t.accent}` : '2px solid transparent',
+                backgroundColor: active ? t.bgSurface : 'transparent',
+                color: active ? t.textPrimary : t.textSecondary,
+                fontFamily: FONT_MONO,
+                fontSize: '0.7rem',
+                fontWeight: active ? 600 : 400,
+                cursor: 'pointer',
+                transition: `color 140ms ${EASE_STANDARD}, background-color 140ms ${EASE_STANDARD}`,
+              }}
+            >
+              {scope.label}
+            </Box>
+          );
+        })}
+      </Box>
+
+      <Box sx={{ p: 2, flexGrow: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Typography sx={{ fontSize: '0.8rem', color: t.textSecondary, lineHeight: 1.5 }}>
+          {aiScope === 'file'
+            ? selectedFile
+              ? `Editing ${selectedFile.path}`
+              : 'Select a file in the explorer to apply targeted edits.'
+            : `Generate a multi-file change plan across all ${totalFiles} files in this repository.`}
+        </Typography>
+
+        <TextField
+          multiline
+          rows={4}
+          fullWidth
+          label="Instruction"
+          placeholder={
+            aiScope === 'file'
+              ? 'e.g. Add Zod input validation and structured error responses'
+              : 'e.g. Add JWT authentication middleware and protect write routes'
+          }
+          value={aiInstruction}
+          onChange={(e) => setAiInstruction(e.target.value)}
+          disabled={isAiProcessing || (aiScope === 'file' && !selectedFile)}
+        />
+
+        <Button
+          variant="contained"
+          fullWidth
+          disabled={isAiProcessing || !aiInstruction.trim() || (aiScope === 'file' && !selectedFile)}
+          onClick={() => handleAiEdit()}
+          startIcon={isAiProcessing ? <CircularProgress size={14} color="inherit" /> : <Send size={14} strokeWidth={1.8} />}
+        >
+          {isAiProcessing ? 'Generating…' : aiScope === 'file' ? 'Apply to file' : 'Plan project changes'}
+        </Button>
+
+        <Box sx={{ pt: 1.5, borderTop: `1px solid ${t.borderSubtle}` }}>
+          <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.67rem', letterSpacing: '0.07em', color: t.textMuted, mb: 1 }}>
+            QUICK PROMPTS
+          </Typography>
+          <Stack spacing={0.75}>
+            {(aiScope === 'file' ? AI_QUICK_PROMPTS : AI_PROJECT_PROMPTS).map((prompt) => (
+              <Box
+                key={prompt}
+                component="button"
+                type="button"
+                disabled={isAiProcessing || (aiScope === 'file' && !selectedFile)}
+                onClick={() => handleAiEdit(prompt)}
+                sx={{
+                  appearance: 'none',
+                  textAlign: 'left',
+                  px: 1.25,
+                  py: 0.9,
+                  border: `1px solid ${t.borderSubtle}`,
+                  backgroundColor: t.bgSurface,
+                  color: t.textSecondary,
+                  fontSize: '0.78rem',
+                  fontFamily: 'inherit',
+                  cursor: 'pointer',
+                  transition: `border-color 140ms ${EASE_STANDARD}, color 140ms ${EASE_STANDARD}`,
+                  '&:hover:not(:disabled)': {
+                    borderColor: t.accent,
+                    color: t.textPrimary,
+                  },
+                  '&:disabled': { opacity: 0.5, cursor: 'default' },
+                }}
+              >
+                {prompt}
+              </Box>
+            ))}
+          </Stack>
+        </Box>
       </Box>
     </Box>
   );
@@ -681,639 +665,335 @@ export default function ProjectViewer() {
   return (
     <Box
       sx={{
-        height: { xs: 'calc(100vh - 56px)', md: '100vh' },
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: t.bgBase,
+        height: { xs: 'calc(100vh - 56px)', md: '100vh' },
         overflow: 'hidden',
+        backgroundColor: t.bgBase,
       }}
     >
-      <SEO title={project?.projectName || 'IDE'} description="Inspect and edit generated project files." />
+      <SEO title={project?.projectName || 'IDE Workspace'} description="Inspect and edit generated backend code." />
 
+      {/* 48px Command Strip */}
       <Box
         sx={{
-          minHeight: 54,
+          minHeight: 48,
+          px: 1.5,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1.5,
+          borderBottom: `1px solid ${t.borderDefault}`,
+          backgroundColor: t.bgCanvas,
+          flexShrink: 0,
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+          {isMobile && (
+            <IconButton
+              aria-label="Toggle explorer"
+              size="small"
+              onClick={() => setMobileDrawerOpen(true)}
+            >
+              <PanelLeft size={17} strokeWidth={1.7} />
+            </IconButton>
+          )}
+          <Tooltip title="Back to projects">
+            <IconButton aria-label="Back to projects" size="small" component={Link} to="/dashboard">
+              <ArrowLeft size={16} strokeWidth={1.7} />
+            </IconButton>
+          </Tooltip>
+          <Box sx={{ width: '2px', height: 18, backgroundColor: stackColor, flexShrink: 0 }} />
+          <Typography
+            sx={{
+              fontSize: '0.88rem',
+              fontWeight: 600,
+              color: t.textPrimary,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {project?.projectName || 'Untitled'}
+          </Typography>
+          <Typography
+            sx={{
+              display: { xs: 'none', sm: 'inline' },
+              fontFamily: FONT_MONO,
+              fontSize: '0.7rem',
+              color: t.textMuted,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {stackMeta.frameworkLabel} · {dbMeta.label}
+          </Typography>
+          {dirtyPaths.size > 0 && (
+            <Typography
+              sx={{
+                fontFamily: FONT_MONO,
+                fontSize: '0.68rem',
+                color: t.accentText,
+                px: 0.75,
+                py: 0.2,
+                border: `1px solid ${t.accentBorder}`,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {dirtyPaths.size} unsaved
+            </Typography>
+          )}
+        </Box>
+
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
+          {unsavedChanges && !autoSave && (
+            <Button
+              size="small"
+              variant="contained"
+              disabled={validationErrors.length > 0}
+              startIcon={<Save size={13} strokeWidth={2} />}
+              onClick={handleManualSave}
+              sx={{ mr: 0.5 }}
+            >
+              Save
+            </Button>
+          )}
+
+          <Tooltip title="Version history">
+            <IconButton aria-label="Version history" size="small" onClick={() => setHistoryOpen(true)}>
+              <History size={16} strokeWidth={1.6} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Share preview">
+            <IconButton aria-label="Share preview" size="small" onClick={() => setShareOpen(true)}>
+              <Share2 size={16} strokeWidth={1.6} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title={project?.githubRepo?.fullName ? `Push update to ${project.githubRepo.fullName}` : 'Export to GitHub'}>
+            <IconButton aria-label="Export to GitHub" size="small" onClick={() => setGithubOpen(true)}>
+              <FolderGit2 size={16} strokeWidth={1.6} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Edit blueprint">
+            <IconButton aria-label="Edit blueprint" size="small" component={Link} to={`/project/${id}/edit`}>
+              <Pencil size={15} strokeWidth={1.6} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Download ZIP">
+            <IconButton aria-label="Download ZIP" size="small" onClick={handleDownloadProject}>
+              <Download size={16} strokeWidth={1.6} />
+            </IconButton>
+          </Tooltip>
+          <Button
+            size="small"
+            variant={aiPanelOpen ? 'contained' : 'outlined'}
+            startIcon={<Sparkles size={13} strokeWidth={1.8} />}
+            onClick={() => setAiPanelOpen((v) => !v)}
+            sx={{ ml: 0.5, minHeight: 30, px: 1.25 }}
+          >
+            AI
+          </Button>
+        </Box>
+      </Box>
+
+      {/* Main Split Panes */}
+      <Box sx={{ flexGrow: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
+        {/* Left Explorer */}
+        {!isMobile ? (
+          <Box sx={{ width: 244, flexShrink: 0, borderRight: `1px solid ${t.borderDefault}` }}>
+            {explorerContent}
+          </Box>
+        ) : (
+          <Drawer
+            open={mobileDrawerOpen}
+            onClose={() => setMobileDrawerOpen(false)}
+            PaperProps={{ sx: { width: 268 } }}
+          >
+            {explorerContent}
+          </Drawer>
+        )}
+
+        {/* Center Editor */}
+        <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          {/* File Breadcrumb Bar */}
+          <Box
+            sx={{
+              height: 36,
+              px: 2,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderBottom: `1px solid ${t.borderSubtle}`,
+              backgroundColor: t.bgSurface,
+              flexShrink: 0,
+            }}
+          >
+            <Typography
+              sx={{
+                fontFamily: FONT_MONO,
+                fontSize: '0.75rem',
+                color: selectedFile ? t.textPrimary : t.textMuted,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {selectedFile?.path || 'No file selected'}
+            </Typography>
+            {selectedFile && (
+              <Tooltip title="Download file">
+                <IconButton aria-label="Download current file" size="small" onClick={handleDownloadFile}>
+                  <FileDown size={14} strokeWidth={1.6} />
+                </IconButton>
+              </Tooltip>
+            )}
+          </Box>
+
+          <Box sx={{ flexGrow: 1, minHeight: 0, backgroundColor: isDark ? '#1E1E1E' : '#FFFFFF' }}>
+            {selectedFile ? (
+              <Editor
+                height="100%"
+                language={getLanguageFromFilename(selectedFile.path)}
+                theme={isDark ? 'vs-dark' : 'light'}
+                value={editorContent}
+                onChange={handleEditorChange}
+                onValidate={handleEditorValidation}
+                onMount={(editor) => {
+                  editorRef.current = editor;
+                }}
+                options={{
+                  minimap: { enabled: false },
+                  fontSize: 13.5,
+                  fontFamily: FONT_MONO,
+                  lineNumbersMinChars: 3,
+                  scrollBeyondLastLine: false,
+                  automaticLayout: true,
+                  tabSize: 2,
+                }}
+              />
+            ) : (
+              <Box sx={{ height: '100%', display: 'grid', placeItems: 'center', color: t.textMuted }}>
+                <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.8rem' }}>
+                  Select a file to inspect
+                </Typography>
+              </Box>
+            )}
+          </Box>
+        </Box>
+
+        {/* Right AI Inspector */}
+        {aiPanelOpen && !isNarrow && (
+          <Box sx={{ width: 324, flexShrink: 0, borderLeft: `1px solid ${t.borderDefault}` }}>
+            {aiInspectorContent}
+          </Box>
+        )}
+        {isNarrow && (
+          <Drawer
+            anchor="right"
+            open={aiPanelOpen}
+            onClose={() => setAiPanelOpen(false)}
+            PaperProps={{ sx: { width: { xs: '100%', sm: 340 } } }}
+          >
+            {aiInspectorContent}
+          </Drawer>
+        )}
+      </Box>
+
+      {/* 28px Status Bar */}
+      <Box
+        sx={{
+          height: 28,
           px: 2,
-          py: 1,
-          borderBottom: `1px solid ${t.borderSubtle}`,
-          backgroundColor: t.bgSurface,
+          borderTop: `1px solid ${t.borderDefault}`,
+          backgroundColor: t.bgCanvas,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 2,
+          fontFamily: FONT_MONO,
+          fontSize: '0.68rem',
+          color: t.textMuted,
           flexShrink: 0,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
-          <Tooltip title="Back to projects">
-            <IconButton size="small" aria-label="Back to projects" onClick={() => navigate('/dashboard')}>
-              <ArrowLeft size={16} strokeWidth={1.6} />
-            </IconButton>
-          </Tooltip>
-
-          {isMobile && (
-            <Tooltip title="Toggle file explorer">
-              <IconButton
-                size="small"
-                aria-label="Toggle file explorer"
-                onClick={() => setMobileDrawerOpen((prev) => !prev)}
-              >
-                <PanelLeft size={16} strokeWidth={1.6} />
-              </IconButton>
-            </Tooltip>
-          )}
-
-          <Box sx={{ minWidth: 0 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-              <Typography
-                sx={{
-                  fontSize: '0.9375rem',
-                  fontWeight: 500,
-                  color: t.textPrimary,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {project?.projectName}
-              </Typography>
-              <Typography
-                sx={{
-                  display: { xs: 'none', sm: 'inline-block' },
-                  fontFamily: FONT_MONO,
-                  fontSize: '0.7rem',
-                  color: t.accentText,
-                  px: 0.9,
-                  py: 0.2,
-                  borderRadius: '4px',
-                  backgroundColor: t.accentSubtle,
-                  border: `1px solid ${t.accentBorder}`,
-                }}
-              >
-                {stackMeta.frameworkLabel} · {dbMeta.label}
-              </Typography>
-            </Box>
-          </Box>
-        </Box>
-
-        <Stack direction="row" spacing={1} alignItems="center" sx={{ flexShrink: 0 }}>
-          <Typography
-            sx={{
-              display: { xs: 'none', lg: 'inline-flex' },
-              alignItems: 'center',
-              gap: 0.75,
-              fontFamily: FONT_MONO,
-              fontSize: '0.72rem',
-              color: t.textMuted,
-              mr: 1,
-            }}
-          >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <span>{selectedFile ? getLanguageFromFilename(selectedFile.path) : 'plaintext'}</span>
+          {validationErrors.length > 0 ? (
             <Box
-              component="span"
+              component="button"
+              type="button"
+              onClick={() => handleNavigateToError(validationErrors[0])}
               sx={{
-                width: 6,
-                height: 6,
-                borderRadius: '50%',
-                bgcolor: autoSave ? t.positive : t.textMuted,
-              }}
-            />
-            {autoSave ? 'Auto-save on' : 'Manual save'}
-          </Typography>
-
-          <Tooltip title="Version history">
-            <IconButton
-              size="small"
-              aria-label="Version history"
-              onClick={() => setHistoryOpen(true)}
-            >
-              <History size={15} strokeWidth={1.6} />
-            </IconButton>
-          </Tooltip>
-
-          <Tooltip title="Share read-only preview">
-            <IconButton
-              size="small"
-              aria-label="Share read-only preview"
-              onClick={() => setShareOpen(true)}
-            >
-              <Share2 size={15} strokeWidth={1.6} />
-            </IconButton>
-          </Tooltip>
-
-          <Tooltip title="Edit project configuration">
-            <IconButton
-              component={Link}
-              to={`/project/${id}/edit`}
-              size="small"
-              aria-label="Edit project configuration"
-              sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
-            >
-              <Pencil size={15} strokeWidth={1.6} />
-            </IconButton>
-          </Tooltip>
-
-          <Tooltip title="Push to GitHub">
-            <IconButton
-              size="small"
-              aria-label="Push to GitHub"
-              onClick={() => setGithubOpen(true)}
-              sx={{ display: { xs: 'inline-flex', sm: 'none' } }}
-            >
-              <FolderGit2 size={15} strokeWidth={1.6} />
-            </IconButton>
-          </Tooltip>
-
-          <Button
-            startIcon={<FolderGit2 size={14} strokeWidth={1.7} />}
-            variant="outlined"
-            size="small"
-            onClick={() => setGithubOpen(true)}
-            sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
-          >
-            Push to GitHub
-          </Button>
-
-          <Button
-            startIcon={<Download size={15} strokeWidth={1.7} />}
-            variant="contained"
-            size="small"
-            onClick={handleDownloadProject}
-          >
-            {isMobile ? 'ZIP' : 'Export ZIP'}
-          </Button>
-        </Stack>
-      </Box>
-
-      {isMobile && (
-        <Drawer
-          anchor="left"
-          open={mobileDrawerOpen}
-          onClose={() => setMobileDrawerOpen(false)}
-          ModalProps={{ keepMounted: true }}
-          sx={{
-            display: { xs: 'block', md: 'none' },
-            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: 272 },
-          }}
-        >
-          {explorerContent}
-        </Drawer>
-      )}
-
-      <Box sx={{ flexGrow: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
-        <Box
-          sx={{
-            display: { xs: 'none', md: 'block' },
-            width: 260,
-            flexShrink: 0,
-            borderRight: `1px solid ${t.borderSubtle}`,
-            height: '100%',
-            overflow: 'hidden',
-          }}
-        >
-          {explorerContent}
-        </Box>
-
-        <Box
-          sx={{
-            flexGrow: 1,
-            minWidth: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            height: '100%',
-            backgroundColor: t.bgBase,
-          }}
-        >
-          {selectedFile ? (
-            <>
-              <Box
-                sx={{
-                  minHeight: 42,
-                  px: 2,
-                  borderBottom: `1px solid ${t.borderSubtle}`,
-                  backgroundColor: t.bgCanvas,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 1.5,
-                  flexShrink: 0,
-                }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-                  <FileCode2 size={14} strokeWidth={1.6} color={t.accentText} style={{ flexShrink: 0 }} />
-                  <Typography
-                    sx={{
-                      fontFamily: FONT_MONO,
-                      fontSize: '0.78rem',
-                      color: t.textPrimary,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {selectedFile.path}
-                  </Typography>
-                  {unsavedChanges && !autoSave && (
-                    <Tooltip title="Unsaved local changes">
-                      <Box
-                        component="span"
-                        sx={{
-                          width: 7,
-                          height: 7,
-                          borderRadius: '50%',
-                          bgcolor: t.warning,
-                          flexShrink: 0,
-                        }}
-                      />
-                    </Tooltip>
-                  )}
-                  {validationErrors.length > 0 && (
-                    <Box
-                      sx={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 0.5,
-                        px: 0.9,
-                        py: 0.2,
-                        borderRadius: '4px',
-                        bgcolor: t.dangerSubtle,
-                        color: t.danger,
-                        fontFamily: FONT_MONO,
-                        fontSize: '0.7rem',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <AlertCircle size={12} strokeWidth={1.8} />
-                      <span>
-                        {validationErrors.length} {validationErrors.length === 1 ? 'error' : 'errors'}
-                      </span>
-                    </Box>
-                  )}
-                </Box>
-
-                <Stack direction="row" spacing={1} alignItems="center" sx={{ flexShrink: 0 }}>
-                  {!autoSave && (
-                    <Tooltip
-                      title={
-                        validationErrors.length > 0
-                          ? 'Resolve syntax errors before saving'
-                          : 'Save changes locally (Ctrl+S)'
-                      }
-                    >
-                      <span>
-                        <Button
-                          size="small"
-                          startIcon={<Save size={13} strokeWidth={1.7} />}
-                          onClick={handleManualSave}
-                          variant={unsavedChanges ? 'contained' : 'outlined'}
-                          disabled={!unsavedChanges || validationErrors.length > 0}
-                          sx={{ minHeight: 28, py: 0.25, px: 1.25, fontSize: '0.75rem' }}
-                        >
-                          Save
-                        </Button>
-                      </span>
-                    </Tooltip>
-                  )}
-                  <Tooltip title="Download this file">
-                    <IconButton size="small" aria-label="Download active file" onClick={handleDownloadFile}>
-                      <FileDown size={15} strokeWidth={1.6} />
-                    </IconButton>
-                  </Tooltip>
-                </Stack>
-              </Box>
-
-              <Box sx={{ flexGrow: 1, minHeight: 0, position: 'relative' }}>
-                <Editor
-                  height="100%"
-                  language={getLanguageFromFilename(selectedFile.path)}
-                  value={editorContent}
-                  theme={isDark ? 'vs-dark' : 'vs'}
-                  onChange={handleEditorChange}
-                  onValidate={handleEditorValidation}
-                  onMount={(editor) => {
-                    editorRef.current = editor;
-                  }}
-                  options={{
-                    minimap: { enabled: !isMobile },
-                    fontSize: 13.5,
-                    fontFamily: FONT_MONO,
-                    lineHeight: 22,
-                    padding: { top: 14, bottom: 14 },
-                    scrollBeyondLastLine: false,
-                    automaticLayout: true,
-                    readOnly: false,
-                    renderLineHighlight: 'line',
-                  }}
-                />
-
-                {isAiProcessing && (
-                  <Box
-                    sx={{
-                      position: 'absolute',
-                      inset: 0,
-                      bgcolor: isDark ? 'rgba(11, 13, 16, 0.82)' : 'rgba(248, 249, 251, 0.85)',
-                      backdropFilter: 'blur(4px)',
-                      zIndex: 10,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 1.25,
-                    }}
-                  >
-                    <CircularProgress size={28} />
-                    <Typography sx={{ fontSize: '0.9375rem', fontWeight: 500, color: t.textPrimary }}>
-                      {aiScope === 'project'
-                        ? 'Iterating across project files with Gemini'
-                        : `Applying Gemini edit to ${selectedFile.name || selectedFile.path.split('/').pop()}`}
-                    </Typography>
-                    <Typography sx={{ fontSize: '0.8125rem', color: t.textSecondary }}>
-                      {aiScope === 'project'
-                        ? 'Analyzing blueprint and preparing a multi-file change plan'
-                        : 'Reviewing file context and rewriting code'}
-                    </Typography>
-                  </Box>
-                )}
-              </Box>
-
-              {validationErrors.length > 0 && (
-                <Box
-                  sx={{
-                    maxHeight: 140,
-                    overflowY: 'auto',
-                    borderTop: `1px solid ${t.borderSubtle}`,
-                    backgroundColor: t.bgCanvas,
-                    flexShrink: 0,
-                  }}
-                >
-                  <Box
-                    sx={{
-                      px: 2,
-                      py: 0.75,
-                      borderBottom: `1px solid ${t.borderSubtle}`,
-                      backgroundColor: t.dangerSubtle,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 1,
-                      position: 'sticky',
-                      top: 0,
-                      zIndex: 1,
-                    }}
-                  >
-                    <AlertCircle size={13} strokeWidth={1.8} color={t.danger} />
-                    <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', fontWeight: 500, color: t.danger }}>
-                      Problems ({validationErrors.length})
-                    </Typography>
-                  </Box>
-                  <List dense disablePadding>
-                    {validationErrors.map((errItem, index) => (
-                      <ListItemButton
-                        key={`${errItem.startLineNumber}-${errItem.startColumn}-${index}`}
-                        onClick={() => handleNavigateToError(errItem)}
-                        sx={{
-                          px: 2,
-                          py: 0.5,
-                          borderBottom: `1px solid ${t.borderSubtle}`,
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          gap: 2,
-                        }}
-                      >
-                        <Typography
-                          sx={{
-                            fontSize: '0.78rem',
-                            color: t.textPrimary,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {errItem.message}
-                        </Typography>
-                        <Typography
-                          sx={{
-                            fontFamily: FONT_MONO,
-                            fontSize: '0.72rem',
-                            color: t.textMuted,
-                            flexShrink: 0,
-                          }}
-                        >
-                          Ln {errItem.startLineNumber}, Col {errItem.startColumn}
-                        </Typography>
-                      </ListItemButton>
-                    ))}
-                  </List>
-                </Box>
-              )}
-
-              <Box
-                sx={{
-                  px: 2,
-                  py: 1.5,
-                  borderTop: `1px solid ${t.borderSubtle}`,
-                  backgroundColor: t.bgSurface,
-                  flexShrink: 0,
-                }}
-              >
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: 1,
-                    mb: 1,
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
-                    <Box
-                      sx={{
-                        display: 'inline-flex',
-                        p: '2px',
-                        borderRadius: '6px',
-                        backgroundColor: t.bgCanvas,
-                        border: `1px solid ${t.borderSubtle}`,
-                        mr: 0.75,
-                      }}
-                    >
-                      {[
-                        { id: 'file', label: 'Current file' },
-                        { id: 'project', label: 'Whole project' },
-                      ].map((modeOption) => {
-                        const active = aiScope === modeOption.id;
-                        return (
-                          <Box
-                            key={modeOption.id}
-                            component="button"
-                            type="button"
-                            onClick={() => setAiScope(modeOption.id)}
-                            sx={{
-                              appearance: 'none',
-                              border: 'none',
-                              borderRadius: '4px',
-                              px: 1,
-                              py: 0.3,
-                              fontFamily: 'inherit',
-                              fontSize: '0.72rem',
-                              fontWeight: active ? 500 : 400,
-                              cursor: 'pointer',
-                              backgroundColor: active ? t.accentSubtle : 'transparent',
-                              color: active ? t.accentText : t.textSecondary,
-                              transition: `background-color 140ms ${EASE_STANDARD}, color 140ms ${EASE_STANDARD}`,
-                            }}
-                          >
-                            {modeOption.label}
-                          </Box>
-                        );
-                      })}
-                    </Box>
-
-                    {!aiInstruction && !isAiProcessing && (
-                      <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 0.65 }}>
-                        {(aiScope === 'project' ? AI_PROJECT_PROMPTS : AI_QUICK_PROMPTS).map((suggestion) => (
-                          <Box
-                            key={suggestion}
-                            component="button"
-                            type="button"
-                            onClick={() => setAiInstruction(suggestion)}
-                            sx={{
-                              appearance: 'none',
-                              border: `1px solid ${t.borderSubtle}`,
-                              backgroundColor: t.bgRaised,
-                              color: t.textSecondary,
-                              borderRadius: '5px',
-                              px: 1,
-                              py: 0.3,
-                              fontFamily: 'inherit',
-                              fontSize: '0.72rem',
-                              cursor: 'pointer',
-                              transition: `border-color 140ms ${EASE_STANDARD}, color 140ms ${EASE_STANDARD}`,
-                              '&:hover': {
-                                borderColor: t.borderDefault,
-                                color: t.textPrimary,
-                              },
-                            }}
-                          >
-                            {suggestion}
-                          </Box>
-                        ))}
-                      </Box>
-                    )}
-                  </Box>
-
-                  {aiUsage && (
-                    <Typography
-                      className="tabular-nums"
-                      sx={{ fontFamily: FONT_MONO, fontSize: '0.7rem', color: t.textMuted }}
-                    >
-                      AI quota: {aiUsage.remaining}/{aiUsage.limit} left today
-                    </Typography>
-                  )}
-                </Box>
-
-                <TextField
-                  fullWidth
-                  size="small"
-                  placeholder={
-                    aiScope === 'project'
-                      ? 'Ask Gemini to iterate across the whole project (e.g. "Add JWT auth and roles")...'
-                      : `Ask Gemini to edit ${selectedFile.path.split('/').pop()}...`
-                  }
-                  value={aiInstruction}
-                  onChange={(e) => setAiInstruction(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey && !isAiProcessing) {
-                      e.preventDefault();
-                      handleAiEdit();
-                    }
-                  }}
-                  disabled={isAiProcessing || (aiScope === 'file' && !selectedFile)}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <Sparkles size={15} strokeWidth={1.6} color={t.accentText} />
-                      </InputAdornment>
-                    ),
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton
-                          aria-label="Send AI instruction"
-                          onClick={() => handleAiEdit()}
-                          disabled={!aiInstruction.trim() || isAiProcessing}
-                          edge="end"
-                          size="small"
-                          sx={{
-                            color: aiInstruction.trim() ? t.accentText : t.textMuted,
-                          }}
-                        >
-                          {isAiProcessing ? (
-                            <CircularProgress size={16} color="inherit" />
-                          ) : (
-                            <Send size={15} strokeWidth={1.7} />
-                          )}
-                        </IconButton>
-                      </InputAdornment>
-                    ),
-                  }}
-                />
-              </Box>
-            </>
-          ) : (
-            <Box
-              sx={{
-                flexGrow: 1,
-                display: 'flex',
+                appearance: 'none',
+                display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                color: t.textSecondary,
+                gap: 0.5,
+                p: 0,
+                border: 'none',
+                background: 'none',
+                color: t.danger,
+                fontFamily: FONT_MONO,
+                fontSize: '0.68rem',
+                cursor: 'pointer',
               }}
             >
-              <Typography sx={{ fontSize: '0.875rem' }}>
-                Select a file from the explorer to inspect its code.
-              </Typography>
+              <AlertCircle size={12} />
+              <span className="tabular-nums">{validationErrors.length} syntax errors</span>
             </Box>
+          ) : (
+            <span style={{ color: t.positive }}>0 errors</span>
+          )}
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <span>{autoSave ? 'Auto-save ON' : 'Manual save (Ctrl+S)'}</span>
+          {aiUsage && (
+            <span className="tabular-nums">
+              AI {aiUsage.remaining}/{aiUsage.limit}
+            </span>
           )}
         </Box>
       </Box>
 
+      {/* Dialogs */}
       <VersionHistoryDialog
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
         projectId={project?._id}
-        onRestored={async () => {
-          await loadProjectWorkspace();
-          setSnackbarMessage('Project restored from snapshot');
-          setSnackbarOpen(true);
+        onRestored={() => {
+          loadProjectWorkspace();
+          showToast('Blueprint version restored.', 'success');
         }}
       />
-
-      <ShareDialog
-        open={shareOpen}
-        onClose={() => setShareOpen(false)}
-        projectId={project?._id}
-      />
-
+      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} projectId={project?._id} />
       <GitHubExportDialog
         open={githubOpen}
         onClose={() => setGithubOpen(false)}
         project={project}
         getCurrentFiles={getCurrentFilesSnapshot}
+        onProjectUpdated={(githubRepo) =>
+          setProject((prev) => (prev ? { ...prev, githubRepo } : prev))
+        }
       />
-
-      {aiProjectPlan && (
-        <ProjectAiReviewDialog
-          open
-          onClose={() => setAiProjectPlan(null)}
-          plan={aiProjectPlan}
-          onApply={handleApplyProjectAiChanges}
-        />
-      )}
+      <ProjectAiReviewDialog
+        open={Boolean(aiProjectPlan)}
+        onClose={() => setAiProjectPlan(null)}
+        plan={aiProjectPlan}
+        onApply={handleApplyProjectAiChanges}
+      />
 
       <Snackbar
-        open={snackbarOpen}
-        autoHideDuration={2200}
-        onClose={() => setSnackbarOpen(false)}
-        message={snackbarMessage}
-      />
+        open={toast.open}
+        autoHideDuration={2600}
+        onClose={() => setToast((prev) => ({ ...prev, open: false }))}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      >
+        <Alert
+          severity={toast.severity}
+          onClose={() => setToast((prev) => ({ ...prev, open: false }))}
+          sx={{ width: '100%' }}
+        >
+          {toast.text}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }

@@ -1,32 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="220" height="56" viewBox="0 0 220 56" fill="none">
-  <rect x="4.5" y="4.5" width="47" height="47" rx="11.5" fill="#0B0D10" stroke="rgba(238,241,246,0.18)" />
-  <path
-    d="M16 14.8C16 14.14 16.54 13.6 17.2 13.6H33.4L40.6 20.8V24.1L33.4 31.3H22.6V41.2C22.6 41.86 22.06 42.4 21.4 42.4H17.2C16.54 42.4 16 41.86 16 41.2V14.8ZM22.6 19.45V25.45H31.3L34 22.75V22.15L31.3 19.45H22.6Z"
-    fill="#EEF1F6"
-  />
-  <path
-    d="M26.65 33.4H34L40.9 42.4H33.55L26.65 33.4Z"
-    fill="#3B82F6"
-  />
-  <text
-    x="66"
-    y="35.5"
-    fill="#EEF1F6"
-    font-family="Geist, system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
-    font-size="24"
-    font-weight="600"
-    letter-spacing="-0.7"
-  >
-    RKGN
-  </text>
-  <text
-    x="138"
-    y="35"
-    fill="#737D8F"
-    font-family="Geist Mono, ui-monospace, SFMono-Regular, monospace"
-    font-size="13"
-    font-weight="400"
-  >
-    arch
-  </text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 296" width="920" height="296" role="img" aria-labelledby="title">
+  <title id="title">RKGN horizontal lockup</title>
+  <rect x="2" y="2" width="916" height="292" rx="20" fill="#111214" stroke="rgba(237,234,226,0.16)" stroke-width="4"/>
+  <g transform="translate(36 20)">
+    <g id="symbol">
+      <path fill="#F2C94C" d="M32 24 H48 V232 H32 Z"/>
+      <path fill="#EDEAE2" fill-rule="evenodd" d="M64 24 H160 A64 64 0 0 1 160 152 H104 V232 H64 Z M104 62 H156 A26 26 0 0 1 156 114 H104 Z"/>
+      <path fill="#EDEAE2" d="M108 168 H162 L226 232 H172 Z"/>
+    </g>
+    <g id="wordmark" fill="#EDEAE2">
+      <path fill-rule="evenodd" d="M276 68 H344 A36 36 0 0 1 344 140 H336 L384 188 H356 L308 140 H300 V188 H276 Z M300 90 H342 A14 14 0 0 1 342 118 H300 Z"/>
+      <path d="M416 68 H440 V116 L488 68 H520 L460 128 L520 188 H488 L440 140 V188 H416 Z"/>
+      <path d="M653.8 84.2 A62 62 0 1 0 672 128 V118 H610 V140 H646.1 A38 38 0 1 1 636.9 101.1 Z"/>
+      <path d="M704 68 H730 L792 156 V68 H816 V188 H790 L728 100 V188 H704 Z"/>
+    </g>
+  </g>
 </svg>

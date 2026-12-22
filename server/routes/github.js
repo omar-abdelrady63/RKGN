@@ -7,8 +7,8 @@ const auth = require('../middleware/auth');
 const validate = require('../middleware/validate');
 const logger = require('../utils/logger');
 const { encrypt } = require('../utils/encryption');
-const { githubTokenSchema, githubExportSchema } = require('../validation/schemas');
-const { GitHubError, getUser, createRepoAndPush, tokenForUser } = require('../services/GitHubService');
+const { githubTokenSchema, githubExportSchema, githubSyncSchema } = require('../validation/schemas');
+const { GitHubError, getUser, createRepoAndPush, pushUpdateToRepo, tokenForUser } = require('../services/GitHubService');
 
 router.use(auth);
 
@@ -97,7 +97,18 @@ router.post('/export', validate(githubExportSchema), async (req, res) => {
             projectName: project.projectName
         });
 
-        res.status(201).json(result);
+        const githubRepo = {
+            owner: result.owner,
+            repo: result.repo,
+            fullName: result.fullName,
+            url: result.url,
+            branch: result.branch,
+            lastCommitSha: result.commitSha,
+            lastPushedAt: new Date()
+        };
+        await Project.findByIdAndUpdate(project._id, { githubRepo });
+
+        res.status(201).json({ ...result, githubRepo });
     } catch (err) {
         if (err instanceof GitHubError) {
             return res.status(err.status).json({ message: err.message });
@@ -105,6 +116,84 @@ router.post('/export', validate(githubExportSchema), async (req, res) => {
 
         logger.error({ err }, 'GitHub export failed');
         res.status(500).json({ message: 'Could not export the project to GitHub' });
+    }
+});
+
+router.post('/sync', validate(githubSyncSchema), async (req, res) => {
+    try {
+        const [user, project] = await Promise.all([
+            User.findById(req.user.id).select('githubToken githubLogin'),
+            Project.findById(req.body.projectId)
+        ]);
+
+        if (!project) {
+            return res.status(404).json({ message: 'Project not found' });
+        }
+        if (!project.owner || project.owner.toString() !== req.user.id) {
+            return res.status(403).json({ message: 'Not authorized' });
+        }
+
+        const token = tokenForUser(user);
+        if (!token) {
+            return res.status(400).json({
+                message: 'Connect a GitHub personal access token with the "repo" scope first.'
+            });
+        }
+
+        let owner = project.githubRepo?.owner;
+        let repo = project.githubRepo?.repo;
+
+        if (req.body.repoName) {
+            const parts = req.body.repoName.split('/');
+            if (parts.length === 2) {
+                [owner, repo] = parts;
+            } else {
+                owner = user?.githubLogin || (await getUser(token)).login;
+                repo = parts[0];
+            }
+        }
+
+        if (!owner || !repo) {
+            return res.status(400).json({
+                message: 'Enter an existing GitHub repository name or export this project first.'
+            });
+        }
+
+        const files = Array.isArray(req.body.files) && req.body.files.length > 0
+            ? req.body.files
+            : await new CodeGenerator(project).generate();
+
+        const isSameLinkedRepo =
+            project.githubRepo?.owner === owner && project.githubRepo?.repo === repo;
+
+        const result = await pushUpdateToRepo({
+            token,
+            owner,
+            repo,
+            branch: req.body.branch || (isSameLinkedRepo ? project.githubRepo?.branch : undefined) || 'main',
+            files,
+            commitMessage: req.body.commitMessage
+        });
+
+        const githubRepo = {
+            owner: result.owner,
+            repo: result.repo,
+            fullName: result.fullName,
+            url: result.url,
+            branch: result.branch,
+            lastCommitSha: result.commitSha,
+            lastPushedAt: new Date()
+        };
+        await Project.findByIdAndUpdate(project._id, { githubRepo });
+
+        res.status(200).json({ ...result, githubRepo });
+    } catch (err) {
+        if (err instanceof GitHubError) {
+            return res.status(err.status).json({ message: err.message });
+        }
+
+        logger.error({ err }, 'GitHub sync failed');
+        res.status(500).json({ message: 'Could not push updates to GitHub' });
     }
 });
 

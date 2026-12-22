@@ -15,6 +15,7 @@ import { Save, Sun, Moon, Unlink, KeyRound, Sparkles } from 'lucide-react';
 import ColorModeContext from '../context/ColorModeContext';
 import SEO from '../components/SEO';
 import { GitHubMark } from '../components/common/BrandIcons';
+import GitHubTokenGuide from '../components/common/GitHubTokenGuide';
 import {
   getGitHubStatus,
   saveGitHubToken,
@@ -33,7 +34,6 @@ export default function Settings() {
   const [ghToken, setGhToken] = useState('');
   const [ghBusy, setGhBusy] = useState(false);
   const [ghMessage, setGhMessage] = useState({ type: '', text: '' });
-
   const [aiUsage, setAiUsage] = useState(null);
 
   const { mode, toggleColorMode } = useContext(ColorModeContext);
@@ -117,21 +117,21 @@ export default function Settings() {
     }
   };
 
-  const usagePercent = aiUsage && aiUsage.limit > 0
-    ? Math.min(100, Math.round((aiUsage.used / aiUsage.limit) * 100))
-    : 0;
+  const usagePercent =
+    aiUsage && aiUsage.limit > 0 ? Math.min(100, Math.round((aiUsage.used / aiUsage.limit) * 100)) : 0;
 
   return (
     <Box sx={{ maxWidth: 740 }}>
       <SEO title="Settings" description="Configure editor, GitHub integration, and workspace preferences." />
 
-      <Box sx={{ mb: 3.5 }}>
+      <Box sx={{ pb: 2.5, mb: 3, borderBottom: `1px solid ${t.borderDefault}` }}>
         <Typography
           variant="h4"
+          component="h1"
           sx={{
             fontSize: { xs: '1.5rem', md: '1.75rem' },
-            fontWeight: 500,
-            letterSpacing: '-0.02em',
+            fontWeight: 600,
+            letterSpacing: '-0.025em',
             color: t.textPrimary,
             mb: 0.5,
           }}
@@ -150,19 +150,13 @@ export default function Settings() {
       )}
 
       <Stack spacing={3}>
-        <Box
-          sx={{
-            borderRadius: '12px',
-            border: `1px solid ${t.borderSubtle}`,
-            backgroundColor: t.bgSurface,
-            overflow: 'hidden',
-          }}
-        >
+        {/* GitHub Export */}
+        <Box sx={{ border: `1px solid ${t.borderDefault}`, backgroundColor: t.bgSurface }}>
           <Box
             sx={{
               px: 3,
-              py: 1.75,
-              borderBottom: `1px solid ${t.borderSubtle}`,
+              py: 1.25,
+              borderBottom: `1px solid ${t.borderDefault}`,
               backgroundColor: t.bgCanvas,
               display: 'flex',
               alignItems: 'center',
@@ -170,9 +164,9 @@ export default function Settings() {
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <GitHubMark size={15} />
-              <Typography sx={{ fontSize: '0.84rem', fontWeight: 500, color: t.textPrimary }}>
-                GitHub export
+              <GitHubMark size={14} />
+              <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.7rem', letterSpacing: '0.07em', color: t.textMuted }}>
+                GITHUB EXPORT
               </Typography>
             </Box>
             {!ghStatus.loading && (
@@ -208,7 +202,7 @@ export default function Settings() {
                 }}
               >
                 <Box>
-                  <Typography sx={{ fontSize: '0.9375rem', fontWeight: 500, color: t.textPrimary, mb: 0.35 }}>
+                  <Typography sx={{ fontSize: '0.92rem', fontWeight: 600, color: t.textPrimary, mb: 0.35 }}>
                     Connected to @{ghStatus.login}
                   </Typography>
                   <Typography sx={{ fontSize: '0.84rem', color: t.textSecondary }}>
@@ -217,34 +211,33 @@ export default function Settings() {
                 </Box>
                 <Button
                   variant="outlined"
+                  color="error"
                   size="small"
                   disabled={ghBusy}
                   onClick={handleDisconnectGitHub}
                   startIcon={<Unlink size={14} strokeWidth={1.7} />}
-                  sx={{
-                    color: t.danger,
-                    borderColor: t.borderDefault,
-                    '&:hover': { borderColor: t.danger, backgroundColor: t.dangerSubtle },
-                    flexShrink: 0,
-                  }}
                 >
                   Disconnect
                 </Button>
               </Box>
             ) : (
               <Box component="form" onSubmit={handleConnectGitHub}>
-                <Typography sx={{ fontSize: '0.9375rem', fontWeight: 500, color: t.textPrimary, mb: 0.5 }}>
+                <Typography sx={{ fontSize: '0.92rem', fontWeight: 600, color: t.textPrimary, mb: 0.5 }}>
                   Personal access token
                 </Typography>
                 <Typography sx={{ fontSize: '0.84rem', color: t.textSecondary, lineHeight: 1.55, mb: 2 }}>
-                  Add a GitHub token with the <code style={{ fontFamily: FONT_MONO }}>repo</code> scope to push generated projects straight into new repositories. Tokens are encrypted with AES-256-GCM at rest.
+                  Connect a GitHub token to create repositories and push code updates straight from the IDE.
                 </Typography>
+                <Box sx={{ mb: 2 }}>
+                  <GitHubTokenGuide defaultOpen={!ghStatus.connected} />
+                </Box>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25}>
                   <TextField
                     size="small"
                     fullWidth
                     type="password"
-                    placeholder="ghp_... or github_pat_..."
+                    label="GitHub PAT"
+                    placeholder="ghp_… or github_pat_…"
                     value={ghToken}
                     onChange={(e) => setGhToken(e.target.value)}
                   />
@@ -264,20 +257,14 @@ export default function Settings() {
           </Box>
         </Box>
 
+        {/* AI Daily Quota */}
         {aiUsage && (
-          <Box
-            sx={{
-              borderRadius: '12px',
-              border: `1px solid ${t.borderSubtle}`,
-              backgroundColor: t.bgSurface,
-              overflow: 'hidden',
-            }}
-          >
+          <Box sx={{ border: `1px solid ${t.borderDefault}`, backgroundColor: t.bgSurface }}>
             <Box
               sx={{
                 px: 3,
-                py: 1.75,
-                borderBottom: `1px solid ${t.borderSubtle}`,
+                py: 1.25,
+                borderBottom: `1px solid ${t.borderDefault}`,
                 backgroundColor: t.bgCanvas,
                 display: 'flex',
                 alignItems: 'center',
@@ -285,13 +272,13 @@ export default function Settings() {
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Sparkles size={15} strokeWidth={1.7} color={t.accentText} />
-                <Typography sx={{ fontSize: '0.84rem', fontWeight: 500, color: t.textPrimary }}>
-                  AI daily quota
+                <Sparkles size={14} strokeWidth={1.7} color={t.accentText} />
+                <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.7rem', letterSpacing: '0.07em', color: t.textMuted }}>
+                  AI DAILY QUOTA
                 </Typography>
               </Box>
-              <Typography className="tabular-nums" sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: t.textMuted }}>
-                {aiUsage.used} / {aiUsage.limit} requests today
+              <Typography className="tabular-nums" sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: t.textSecondary }}>
+                {aiUsage.used} / {aiUsage.limit}
               </Typography>
             </Box>
 
@@ -300,17 +287,15 @@ export default function Settings() {
                 variant="determinate"
                 value={usagePercent}
                 sx={{
-                  height: 7,
-                  borderRadius: '999px',
+                  height: 4,
                   mb: 1.5,
                   backgroundColor: t.bgRaised,
                   '& .MuiLinearProgress-bar': {
-                    borderRadius: '999px',
                     backgroundColor: usagePercent >= 90 ? t.danger : t.accent,
                   },
                 }}
               />
-              <Typography sx={{ fontSize: '0.82rem', color: t.textSecondary }}>
+              <Typography sx={{ fontSize: '0.84rem', color: t.textSecondary }}>
                 {aiUsage.remaining} requests remaining for single-file edits and whole-project iterations. Resets at{' '}
                 <Box component="span" sx={{ fontFamily: FONT_MONO, color: t.textPrimary }}>
                   {new Date(aiUsage.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} UTC
@@ -321,97 +306,26 @@ export default function Settings() {
           </Box>
         )}
 
-        <Box
-          sx={{
-            borderRadius: '12px',
-            border: `1px solid ${t.borderSubtle}`,
-            backgroundColor: t.bgSurface,
-            overflow: 'hidden',
-          }}
-        >
+        {/* Editor & Appearance */}
+        <Box sx={{ border: `1px solid ${t.borderDefault}`, backgroundColor: t.bgSurface }}>
           <Box
             sx={{
               px: 3,
-              py: 1.75,
-              borderBottom: `1px solid ${t.borderSubtle}`,
+              py: 1.25,
+              borderBottom: `1px solid ${t.borderDefault}`,
               backgroundColor: t.bgCanvas,
             }}
           >
-            <Typography sx={{ fontSize: '0.84rem', fontWeight: 500, color: t.textPrimary }}>
-              Editor preferences
-            </Typography>
-          </Box>
-
-          <Box sx={{ p: 3 }}>
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                justifyContent: 'space-between',
-                gap: 2,
-              }}
-            >
-              <Box>
-                <Typography sx={{ fontSize: '0.9375rem', fontWeight: 500, color: t.textPrimary, mb: 0.5 }}>
-                  Enable auto-save in project editor
-                </Typography>
-                <Typography sx={{ fontSize: '0.84rem', color: t.textSecondary, lineHeight: 1.55, maxWidth: '54ch' }}>
-                  When enabled, edits inside Monaco write immediately to your local project state. When disabled, click Save or press Ctrl+S to commit file changes before exporting.
-                </Typography>
-              </Box>
-              <Switch
-                checked={autoSave}
-                onChange={(e) => setAutoSave(e.target.checked)}
-                inputProps={{ 'aria-label': 'Enable auto-save in project editor' }}
-              />
-            </Box>
-          </Box>
-
-          <Box
-            sx={{
-              px: 3,
-              py: 2,
-              borderTop: `1px solid ${t.borderSubtle}`,
-              backgroundColor: t.bgCanvas,
-              display: 'flex',
-              justifyContent: 'flex-end',
-            }}
-          >
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<Save size={14} strokeWidth={1.7} />}
-              onClick={handleSave}
-            >
-              Save preferences
-            </Button>
-          </Box>
-        </Box>
-
-        <Box
-          sx={{
-            borderRadius: '12px',
-            border: `1px solid ${t.borderSubtle}`,
-            backgroundColor: t.bgSurface,
-            overflow: 'hidden',
-          }}
-        >
-          <Box
-            sx={{
-              px: 3,
-              py: 1.75,
-              borderBottom: `1px solid ${t.borderSubtle}`,
-              backgroundColor: t.bgCanvas,
-            }}
-          >
-            <Typography sx={{ fontSize: '0.84rem', fontWeight: 500, color: t.textPrimary }}>
-              Appearance
+            <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.7rem', letterSpacing: '0.07em', color: t.textMuted }}>
+              EDITOR &amp; APPEARANCE
             </Typography>
           </Box>
 
           <Box
             sx={{
-              p: 3,
+              px: 3,
+              py: 2.25,
+              borderBottom: `1px solid ${t.borderSubtle}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -419,22 +333,53 @@ export default function Settings() {
             }}
           >
             <Box>
-              <Typography sx={{ fontSize: '0.9375rem', fontWeight: 500, color: t.textPrimary, mb: 0.35 }}>
+              <Typography sx={{ fontSize: '0.9rem', fontWeight: 500, color: t.textPrimary }}>
+                Editor auto-save
+              </Typography>
+              <Typography sx={{ fontSize: '0.82rem', color: t.textSecondary }}>
+                Automatically persist local buffer edits inside the Monaco workspace.
+              </Typography>
+            </Box>
+            <Switch
+              checked={autoSave}
+              onChange={(e) => setAutoSave(e.target.checked)}
+              inputProps={{ 'aria-label': 'Enable editor auto-save' }}
+            />
+          </Box>
+
+          <Box
+            sx={{
+              px: 3,
+              py: 2.25,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 2,
+            }}
+          >
+            <Box>
+              <Typography sx={{ fontSize: '0.9rem', fontWeight: 500, color: t.textPrimary }}>
                 Color theme
               </Typography>
-              <Typography sx={{ fontSize: '0.84rem', color: t.textSecondary }}>
-                Applies across the dashboard, project wizard, and Monaco code editor.
+              <Typography sx={{ fontSize: '0.82rem', color: t.textSecondary }}>
+                Currently using {mode === 'dark' ? 'Charcoal Continuum (dark)' : 'Mineral Ash (light)'}.
               </Typography>
             </Box>
             <Button
               variant="outlined"
               size="small"
               onClick={toggleColorMode}
-              startIcon={mode === 'dark' ? <Sun size={15} strokeWidth={1.6} /> : <Moon size={15} strokeWidth={1.6} />}
+              startIcon={mode === 'dark' ? <Sun size={14} strokeWidth={1.7} /> : <Moon size={14} strokeWidth={1.7} />}
             >
               {mode === 'dark' ? 'Switch to light' : 'Switch to dark'}
             </Button>
           </Box>
+        </Box>
+
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Button variant="contained" startIcon={<Save size={15} strokeWidth={1.8} />} onClick={handleSave}>
+            Save preferences
+          </Button>
         </Box>
       </Stack>
     </Box>

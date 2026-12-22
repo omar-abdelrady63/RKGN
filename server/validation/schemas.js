@@ -110,6 +110,23 @@ const githubExportSchema = z.object({
     files: z.array(aiProjectFileSchema).max(200).optional()
 });
 
+const githubSyncSchema = z.object({
+    projectId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid project ID'),
+    repoName: z.string()
+        .trim()
+        .min(1, 'Repository name is required')
+        .max(201)
+        .regex(/^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)?$/, 'Enter a repository name or owner/repo')
+        .refine(
+            (val) => val.split('/').every((part) => part !== '.' && part !== '..'),
+            'Invalid repository name'
+        )
+        .optional(),
+    commitMessage: z.string().trim().min(1, 'Commit message is required').max(200).optional(),
+    branch: z.string().trim().min(1).max(100).regex(/^[A-Za-z0-9._/-]+$/, 'Invalid branch name').optional(),
+    files: z.array(aiProjectFileSchema).max(200).optional()
+});
+
 module.exports = {
     registerSchema,
     loginSchema,
@@ -124,5 +141,6 @@ module.exports = {
     shareCreateSchema,
     versionCreateSchema,
     githubTokenSchema,
-    githubExportSchema
+    githubExportSchema,
+    githubSyncSchema
 };

@@ -8,11 +8,11 @@ export default function ProjectDetailsStep({ formData, setFormData }) {
   return (
     <Box>
       <Box sx={{ mb: 3 }}>
-        <Typography variant="h6" sx={{ fontWeight: 500, color: t.textPrimary, mb: 0.5 }}>
+        <Typography variant="h6" sx={{ fontWeight: 600, color: t.textPrimary, mb: 0.5 }}>
           Project details
         </Typography>
-        <Typography sx={{ fontSize: '0.875rem', color: t.textSecondary }}>
-          Name your service. The generated slug is used for package manifests and the downloaded ZIP archive.
+        <Typography sx={{ fontSize: '0.86rem', color: t.textSecondary }}>
+          Name your service. The generated slug is used for package manifests and the ZIP archive.
         </Typography>
       </Box>
 
@@ -37,8 +37,7 @@ export default function ProjectDetailsStep({ formData, setFormData }) {
         <Box
           sx={{
             px: 2,
-            py: 1.5,
-            borderRadius: '8px',
+            py: 1.35,
             border: `1px solid ${t.borderSubtle}`,
             backgroundColor: t.bgCanvas,
             display: 'flex',
@@ -48,10 +47,10 @@ export default function ProjectDetailsStep({ formData, setFormData }) {
             gap: 1,
           }}
         >
-          <Typography sx={{ fontSize: '0.8125rem', color: t.textSecondary }}>
-            Generated repository slug
+          <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: t.textMuted }}>
+            OUTPUT ARCHIVE
           </Typography>
-          <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.8125rem', color: t.accentText }}>
+          <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.8rem', color: t.accentText }}>
             {formData.projectSlug || 'project-slug'}.zip
           </Typography>
         </Box>

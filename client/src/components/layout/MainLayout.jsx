@@ -1,7 +1,5 @@
-import { useState, useMemo, useContext, useEffect } from 'react';
+import { useState, useContext } from 'react';
 import {
-  ThemeProvider,
-  CssBaseline,
   Box,
   AppBar,
   Toolbar,
@@ -12,8 +10,8 @@ import {
   Avatar,
   Drawer,
   Tooltip,
+  useTheme,
 } from '@mui/material';
-import { createTheme } from '@mui/material/styles';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Sun,
@@ -27,55 +25,30 @@ import {
   LogOut,
   X,
 } from 'lucide-react';
-import { getDesignTokens } from '../../theme/theme';
-import { getTokens, EASE_STANDARD, FONT_MONO } from '../../theme/tokens';
+import { EASE_STANDARD, FONT_MONO } from '../../theme/tokens';
 import AuthContext from '../../context/AuthContext';
 import ColorModeContext from '../../context/ColorModeContext';
 import BrandMark from '../common/BrandMark';
 import { GitHubMark } from '../common/BrandIcons';
 
-const SIDEBAR_WIDTH = 248;
+const SIDEBAR_WIDTH = 236;
 const AUTH_PATHS = ['/login', '/signup', '/verify-email', '/forgot-password', '/reset-password', '/auth/success'];
 
 export default function MainLayout() {
-  const [mode, setMode] = useState(localStorage.getItem('themeMode') || 'dark');
   const { isAuthenticated, user, logout } = useContext(AuthContext);
+  const { mode, toggleColorMode } = useContext(ColorModeContext);
+  const theme = useTheme();
+  const tokens = theme.palette.rkgn;
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  const theme = useMemo(() => createTheme(getDesignTokens(mode)), [mode]);
-  const tokens = useMemo(() => getTokens(mode), [mode]);
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   const isAuthRoute = AUTH_PATHS.some((p) => location.pathname.startsWith(p));
   const isShareRoute = location.pathname.startsWith('/share/');
   const isIdeRoute =
     location.pathname.startsWith('/project/') && !location.pathname.endsWith('/edit');
   const showWorkspaceShell = isAuthenticated && !isAuthRoute && !isShareRoute;
-
-  useEffect(() => {
-    const resolvedTheme = mode === 'light' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = resolvedTheme;
-    const schemeMeta = document.querySelector('meta[name="color-scheme"]');
-    if (schemeMeta) schemeMeta.content = resolvedTheme;
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.content = resolvedTheme === 'light' ? '#F8F9FB' : '#0B0D10';
-  }, [mode]);
-
-  const colorMode = useMemo(
-    () => ({
-      mode,
-      toggleColorMode: () => {
-        setMode((prevMode) => {
-          const newMode = prevMode === 'light' ? 'dark' : 'light';
-          localStorage.setItem('themeMode', newMode);
-          return newMode;
-        });
-      },
-    }),
-    [mode]
-  );
 
   const handleLogout = () => {
     setMobileOpen(false);
@@ -85,14 +58,24 @@ export default function MainLayout() {
 
   const navGroups = [
     {
-      label: 'Workspace',
+      label: 'WORKSPACE',
       items: [
-        { label: 'Projects', to: '/dashboard', icon: FolderKanban, match: (p) => p === '/dashboard' || p.startsWith('/project/') },
-        { label: 'Templates', to: '/templates', icon: LayoutGrid, match: (p) => p === '/templates' },
+        {
+          label: 'Projects',
+          to: '/dashboard',
+          icon: FolderKanban,
+          match: (p) => p === '/dashboard' || p.startsWith('/project/'),
+        },
+        {
+          label: 'Templates',
+          to: '/templates',
+          icon: LayoutGrid,
+          match: (p) => p === '/templates',
+        },
       ],
     },
     {
-      label: 'Account',
+      label: 'ACCOUNT',
       items: [
         { label: 'Profile', to: '/profile', icon: User, match: (p) => p === '/profile' },
         { label: 'Settings', to: '/settings', icon: Settings, match: (p) => p === '/settings' },
@@ -117,7 +100,7 @@ export default function MainLayout() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          borderBottom: `1px solid ${tokens.borderSubtle}`,
+          borderBottom: `1px solid ${tokens.borderDefault}`,
           flexShrink: 0,
         }}
       >
@@ -127,7 +110,7 @@ export default function MainLayout() {
           onClick={() => setMobileOpen(false)}
           sx={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
         >
-          <BrandMark size={22} showTag color={tokens.textPrimary} />
+          <BrandMark size={20} showTag color={tokens.textPrimary} />
         </Box>
         {isMobile && (
           <IconButton
@@ -140,7 +123,7 @@ export default function MainLayout() {
         )}
       </Box>
 
-      <Box sx={{ px: 2, pt: 2, pb: 1 }}>
+      <Box sx={{ px: 2, pt: 2, pb: 1.5, borderBottom: `1px solid ${tokens.borderSubtle}` }}>
         <Button
           component={Link}
           to="/create"
@@ -148,10 +131,10 @@ export default function MainLayout() {
           onClick={() => setMobileOpen(false)}
           variant="contained"
           fullWidth
-          startIcon={<Plus size={16} strokeWidth={1.75} />}
+          startIcon={<Plus size={15} strokeWidth={2} />}
           sx={{
             justifyContent: 'center',
-            minHeight: 36,
+            minHeight: 38,
             fontSize: '0.84rem',
           }}
         >
@@ -159,21 +142,27 @@ export default function MainLayout() {
         </Button>
       </Box>
 
-      <Box component="nav" aria-label="Workspace navigation" sx={{ flexGrow: 1, px: 1.5, py: 1, overflowY: 'auto' }}>
+      <Box
+        component="nav"
+        aria-label="Workspace navigation"
+        sx={{ flexGrow: 1, py: 2, overflowY: 'auto' }}
+      >
         {navGroups.map((group, groupIndex) => (
-          <Box key={group.label} sx={{ mt: groupIndex === 0 ? 1.5 : 3 }}>
+          <Box key={group.label} sx={{ mt: groupIndex === 0 ? 0 : 3 }}>
             <Typography
               sx={{
-                px: 1.25,
-                mb: 0.75,
-                fontSize: '0.75rem',
+                px: 2.25,
+                mb: 0.9,
+                fontFamily: FONT_MONO,
+                fontSize: '0.6875rem',
                 fontWeight: 500,
+                letterSpacing: '0.08em',
                 color: tokens.textMuted,
               }}
             >
               {group.label}
             </Typography>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column' }}>
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const active = item.match(location.pathname);
@@ -185,31 +174,63 @@ export default function MainLayout() {
                     aria-current={active ? 'page' : undefined}
                     onClick={() => setMobileOpen(false)}
                     sx={{
+                      position: 'relative',
                       display: 'flex',
                       alignItems: 'center',
                       gap: 1.25,
-                      height: 36,
-                      px: 1.25,
-                      borderRadius: '8px',
+                      height: 38,
+                      px: 2.25,
                       textDecoration: 'none',
                       fontSize: '0.875rem',
-                      fontWeight: active ? 500 : 400,
+                      fontWeight: active ? 600 : 400,
                       color: active ? tokens.textPrimary : tokens.textSecondary,
                       backgroundColor: active ? tokens.bgRaised : 'transparent',
-                      border: '1px solid',
-                      borderColor: active ? tokens.borderSubtle : 'transparent',
-                      boxShadow: active && mode === 'dark' ? tokens.insetHighlight : 'none',
-                      position: 'relative',
                       transition: `background-color 140ms ${EASE_STANDARD}, color 140ms ${EASE_STANDARD}`,
+                      ...(active
+                        ? {
+                            '&::before': {
+                              content: '""',
+                              position: 'absolute',
+                              left: 0,
+                              top: 0,
+                              bottom: 0,
+                              width: '2px',
+                              backgroundColor: tokens.accent,
+                            },
+                            '&::after': {
+                              content: '""',
+                              position: 'absolute',
+                              left: '4px',
+                              top: 0,
+                              bottom: 0,
+                              width: '1px',
+                              backgroundColor: tokens.accent,
+                            },
+                          }
+                        : {
+                            '&::before': {
+                              content: '""',
+                              position: 'absolute',
+                              left: 0,
+                              top: 11,
+                              bottom: 11,
+                              width: '1px',
+                              backgroundColor: 'transparent',
+                              transition: `background-color 140ms ${EASE_STANDARD}`,
+                            },
+                          }),
                       '&:hover': {
-                        backgroundColor: tokens.bgRaised,
+                        backgroundColor: active ? tokens.bgRaised : tokens.bgBase,
                         color: tokens.textPrimary,
+                        '&::before': {
+                          backgroundColor: active ? tokens.accent : tokens.borderStrong,
+                        },
                       },
                     }}
                   >
                     <Box
                       sx={{
-                        width: 18,
+                        width: 17,
                         display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -217,7 +238,7 @@ export default function MainLayout() {
                         flexShrink: 0,
                       }}
                     >
-                      <Icon size={16} strokeWidth={1.6} />
+                      <Icon size={15} strokeWidth={1.7} />
                     </Box>
                     <span>{item.label}</span>
                   </Box>
@@ -230,73 +251,72 @@ export default function MainLayout() {
 
       <Box
         sx={{
-          p: 1.5,
           borderTop: `1px solid ${tokens.borderSubtle}`,
           display: 'flex',
           flexDirection: 'column',
-          gap: 0.5,
         }}
       >
-        <Box
-          component="button"
-          type="button"
-          onClick={colorMode.toggleColorMode}
-          sx={{
-            appearance: 'none',
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1.25,
-            height: 34,
-            px: 1.25,
-            borderRadius: '8px',
-            border: 'none',
-            backgroundColor: 'transparent',
-            color: tokens.textSecondary,
-            fontFamily: 'inherit',
-            fontSize: '0.84rem',
-            cursor: 'pointer',
-            textAlign: 'left',
-            transition: `background-color 140ms ${EASE_STANDARD}, color 140ms ${EASE_STANDARD}`,
-            '&:hover': { backgroundColor: tokens.bgRaised, color: tokens.textPrimary },
-          }}
-        >
-          <Box sx={{ width: 18, display: 'inline-flex', justifyContent: 'center', color: tokens.textMuted }}>
-            {mode === 'dark' ? <Sun size={16} strokeWidth={1.6} /> : <Moon size={16} strokeWidth={1.6} />}
+        <Box sx={{ px: 1.25, py: 1, display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+          <Box
+            component="button"
+            type="button"
+            onClick={toggleColorMode}
+            sx={{
+              appearance: 'none',
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1.25,
+              height: 34,
+              px: 1.25,
+              borderRadius: '4px',
+              border: 'none',
+              backgroundColor: 'transparent',
+              color: tokens.textSecondary,
+              fontFamily: 'inherit',
+              fontSize: '0.84rem',
+              cursor: 'pointer',
+              textAlign: 'left',
+              transition: `background-color 140ms ${EASE_STANDARD}, color 140ms ${EASE_STANDARD}`,
+              '&:hover': { backgroundColor: tokens.bgRaised, color: tokens.textPrimary },
+            }}
+          >
+            <Box sx={{ width: 17, display: 'inline-flex', justifyContent: 'center', color: tokens.textMuted }}>
+              {mode === 'dark' ? <Sun size={15} strokeWidth={1.6} /> : <Moon size={15} strokeWidth={1.6} />}
+            </Box>
+            <span>{mode === 'dark' ? 'Light mode' : 'Dark mode'}</span>
           </Box>
-          <span>{mode === 'dark' ? 'Light theme' : 'Dark theme'}</span>
+
+          <Box
+            component="a"
+            href="https://github.com/omar-abdelrady63/RKGN"
+            target="_blank"
+            rel="noopener noreferrer"
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1.25,
+              height: 34,
+              px: 1.25,
+              borderRadius: '4px',
+              color: tokens.textSecondary,
+              textDecoration: 'none',
+              fontSize: '0.84rem',
+              transition: `background-color 140ms ${EASE_STANDARD}, color 140ms ${EASE_STANDARD}`,
+              '&:hover': { backgroundColor: tokens.bgRaised, color: tokens.textPrimary },
+            }}
+          >
+            <Box sx={{ width: 17, display: 'inline-flex', justifyContent: 'center', color: tokens.textMuted }}>
+              <GitHubMark size={15} />
+            </Box>
+            <span>GitHub repo</span>
+          </Box>
         </Box>
 
         <Box
-          component="a"
-          href="https://github.com/omar-abdelrady63/RKGN"
-          target="_blank"
-          rel="noopener noreferrer"
           sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1.25,
-            height: 34,
-            px: 1.25,
-            borderRadius: '8px',
-            color: tokens.textSecondary,
-            textDecoration: 'none',
-            fontSize: '0.84rem',
-            transition: `background-color 140ms ${EASE_STANDARD}, color 140ms ${EASE_STANDARD}`,
-            '&:hover': { backgroundColor: tokens.bgRaised, color: tokens.textPrimary },
-          }}
-        >
-          <Box sx={{ width: 18, display: 'inline-flex', justifyContent: 'center', color: tokens.textMuted }}>
-            <GitHubMark size={16} />
-          </Box>
-          <span>GitHub repo</span>
-        </Box>
-
-        <Box
-          sx={{
-            mt: 1,
-            pt: 1.25,
-            px: 0.75,
+            px: 2,
+            py: 1.5,
             borderTop: `1px solid ${tokens.borderSubtle}`,
             display: 'flex',
             alignItems: 'center',
@@ -311,7 +331,7 @@ export default function MainLayout() {
             sx={{
               display: 'flex',
               alignItems: 'center',
-              gap: 1.25,
+              gap: 1.1,
               minWidth: 0,
               textDecoration: 'none',
               color: 'inherit',
@@ -321,9 +341,11 @@ export default function MainLayout() {
               alt={user?.username}
               src={user?.avatar}
               sx={{
-                width: 30,
-                height: 30,
-                fontSize: '0.8rem',
+                width: 28,
+                height: 28,
+                borderRadius: '4px',
+                fontSize: '0.75rem',
+                fontFamily: FONT_MONO,
                 bgcolor: tokens.bgRaised,
                 color: tokens.textPrimary,
                 border: `1px solid ${tokens.borderDefault}`,
@@ -376,172 +398,170 @@ export default function MainLayout() {
     </Box>
   );
 
-  return (
-    <ColorModeContext.Provider value={colorMode}>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
+  if (isShareRoute) {
+    return <Outlet />;
+  }
 
-        {isShareRoute ? (
-          <Outlet />
-        ) : showWorkspaceShell ? (
-          <Box
-            sx={{
-              display: 'flex',
-              minHeight: '100vh',
-              backgroundColor: tokens.bgBase,
-              color: tokens.textPrimary,
-            }}
-          >
-            <a href="#main-content" className="skip-link">
-              Skip to main content
-            </a>
-            <Box
-              component="aside"
-              sx={{
-                display: { xs: 'none', md: 'block' },
-                width: SIDEBAR_WIDTH,
-                flexShrink: 0,
-                borderRight: `1px solid ${tokens.borderSubtle}`,
-                position: 'sticky',
-                top: 0,
-                height: '100vh',
-              }}
-            >
-              {sidebarContent}
-            </Box>
+  if (showWorkspaceShell) {
+    return (
+      <Box
+        sx={{
+          display: 'flex',
+          minHeight: '100vh',
+          backgroundColor: tokens.bgBase,
+          color: tokens.textPrimary,
+        }}
+      >
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
+        <Box
+          component="aside"
+          sx={{
+            display: { xs: 'none', md: 'block' },
+            width: SIDEBAR_WIDTH,
+            flexShrink: 0,
+            borderRight: `1px solid ${tokens.borderDefault}`,
+            position: 'sticky',
+            top: 0,
+            height: '100vh',
+          }}
+        >
+          {sidebarContent}
+        </Box>
 
-            <Drawer
-              variant="temporary"
-              open={mobileOpen}
-              onClose={() => setMobileOpen(false)}
-              ModalProps={{ keepMounted: true }}
-              sx={{
-                display: { xs: 'block', md: 'none' },
-                '& .MuiDrawer-paper': { boxSizing: 'border-box', width: SIDEBAR_WIDTH },
-              }}
-            >
-              {sidebarContent}
-            </Drawer>
+        <Drawer
+          variant="temporary"
+          open={mobileOpen}
+          onClose={() => setMobileOpen(false)}
+          ModalProps={{ keepMounted: true }}
+          sx={{
+            display: { xs: 'block', md: 'none' },
+            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: SIDEBAR_WIDTH },
+          }}
+        >
+          {sidebarContent}
+        </Drawer>
 
-            <Box
-              sx={{
-                flexGrow: 1,
-                minWidth: 0,
-                display: 'flex',
-                flexDirection: 'column',
-                minHeight: '100vh',
-              }}
-            >
-              <AppBar
-                position="sticky"
-                sx={{
-                  display: { xs: 'block', md: 'none' },
-                }}
-              >
-                <Toolbar sx={{ minHeight: 56, px: 2, justifyContent: 'space-between' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <IconButton
-                      aria-label="Open navigation menu"
-                      edge="start"
-                      onClick={() => setMobileOpen(true)}
-                      size="small"
-                    >
-                      <MenuIcon size={19} strokeWidth={1.6} />
-                    </IconButton>
-                    <Box component={Link} to="/dashboard" sx={{ textDecoration: 'none', display: 'inline-flex' }}>
-                      <BrandMark size={20} color={tokens.textPrimary} />
-                    </Box>
-                  </Box>
-                  <IconButton
-                    aria-label="Toggle color theme"
-                    size="small"
-                    onClick={colorMode.toggleColorMode}
-                  >
-                    {mode === 'dark' ? <Sun size={18} strokeWidth={1.6} /> : <Moon size={18} strokeWidth={1.6} />}
-                  </IconButton>
-                </Toolbar>
-              </AppBar>
-
-              <Box
-                component="main"
-                id="main-content"
-                tabIndex={-1}
-                sx={{
-                  flexGrow: 1,
-                  width: '100%',
-                  maxWidth: isIdeRoute ? '100%' : 1440,
-                  mx: 'auto',
-                  px: isIdeRoute ? 0 : { xs: 2, sm: 3, md: 4 },
-                  py: isIdeRoute ? 0 : { xs: 2.5, md: 4 },
-                  display: 'flex',
-                  flexDirection: 'column',
-                  outline: 'none',
-                }}
-              >
-                <Outlet />
+        <Box
+          sx={{
+            flexGrow: 1,
+            minWidth: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: '100vh',
+          }}
+        >
+          <AppBar position="sticky" sx={{ display: { xs: 'block', md: 'none' } }}>
+            <Toolbar sx={{ minHeight: 56, px: 2, justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <IconButton
+                  aria-label="Open navigation menu"
+                  edge="start"
+                  onClick={() => setMobileOpen(true)}
+                  size="small"
+                >
+                  <MenuIcon size={19} strokeWidth={1.6} />
+                </IconButton>
+                <Box component={Link} to="/dashboard" sx={{ textDecoration: 'none', display: 'inline-flex' }}>
+                  <BrandMark size={19} color={tokens.textPrimary} />
+                </Box>
               </Box>
-            </Box>
-          </Box>
-        ) : (
+              <IconButton
+                aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                size="small"
+                onClick={toggleColorMode}
+              >
+                {mode === 'dark' ? <Sun size={17} strokeWidth={1.6} /> : <Moon size={17} strokeWidth={1.6} />}
+              </IconButton>
+            </Toolbar>
+          </AppBar>
+
           <Box
+            component="main"
+            id="main-content"
+            tabIndex={-1}
             sx={{
+              flexGrow: 1,
+              width: '100%',
+              maxWidth: isIdeRoute ? '100%' : 1440,
+              mx: 'auto',
+              px: isIdeRoute ? 0 : { xs: 2, sm: 3, md: 4 },
+              py: isIdeRoute ? 0 : { xs: 2.5, md: 3.5 },
               display: 'flex',
               flexDirection: 'column',
-              minHeight: '100vh',
-              backgroundColor: tokens.bgBase,
-              color: tokens.textPrimary,
+              outline: 'none',
             }}
           >
-            <a href="#main-content" className="skip-link">
-              Skip to main content
-            </a>
-            <AppBar position="sticky">
-              <Toolbar
-                sx={{
-                  minHeight: 60,
-                  maxWidth: 1280,
-                  width: '100%',
-                  mx: 'auto',
-                  px: { xs: 2, sm: 3 },
-                  justifyContent: 'space-between',
-                }}
-              >
-                <Box component={Link} to="/" sx={{ textDecoration: 'none', display: 'inline-flex', flexShrink: 0 }}>
-                  <BrandMark size={22} showTag={!isMobile} color={tokens.textPrimary} />
-                </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, sm: 1.5 } }}>
-                  {location.pathname !== '/templates' && (
-                    <Button component={Link} to="/templates" variant="text" size="small">
-                      Templates
-                    </Button>
-                  )}
-                  <IconButton
-                    aria-label="Toggle color theme"
-                    size="small"
-                    onClick={colorMode.toggleColorMode}
-                  >
-                    {mode === 'dark' ? <Sun size={17} strokeWidth={1.6} /> : <Moon size={17} strokeWidth={1.6} />}
-                  </IconButton>
-                  {location.pathname !== '/login' && (
-                    <Button component={Link} to="/login" variant="text" size="small">
-                      Sign in
-                    </Button>
-                  )}
-                  {location.pathname !== '/signup' && (
-                    <Button component={Link} to="/signup" variant="contained" size="small">
-                      Create account
-                    </Button>
-                  )}
-                </Box>
-              </Toolbar>
-            </AppBar>
-
-            <Box component="main" id="main-content" tabIndex={-1} sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', outline: 'none' }}>
-              <Outlet />
-            </Box>
+            <Outlet />
           </Box>
-        )}
-      </ThemeProvider>
-    </ColorModeContext.Provider>
+        </Box>
+      </Box>
+    );
+  }
+
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: '100vh',
+        backgroundColor: tokens.bgBase,
+        color: tokens.textPrimary,
+      }}
+    >
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+      <AppBar position="sticky">
+        <Toolbar
+          sx={{
+            minHeight: 56,
+            maxWidth: 1360,
+            width: '100%',
+            mx: 'auto',
+            px: { xs: 2, sm: 3 },
+            justifyContent: 'space-between',
+          }}
+        >
+          <Box component={Link} to="/" sx={{ textDecoration: 'none', display: 'inline-flex', flexShrink: 0 }}>
+            <BrandMark size={20} showTag={!isMobile} color={tokens.textPrimary} />
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, sm: 1.25 } }}>
+            {location.pathname !== '/templates' && (
+              <Button component={Link} to="/templates" variant="text" size="small">
+                Templates
+              </Button>
+            )}
+            <IconButton
+              aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              size="small"
+              onClick={toggleColorMode}
+            >
+              {mode === 'dark' ? <Sun size={16} strokeWidth={1.6} /> : <Moon size={16} strokeWidth={1.6} />}
+            </IconButton>
+            {location.pathname !== '/login' && (
+              <Button component={Link} to="/login" variant="text" size="small">
+                Sign in
+              </Button>
+            )}
+            {location.pathname !== '/signup' && (
+              <Button component={Link} to="/signup" variant="contained" size="small">
+                Create account
+              </Button>
+            )}
+          </Box>
+        </Toolbar>
+      </AppBar>
+
+      <Box
+        component="main"
+        id="main-content"
+        tabIndex={-1}
+        sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', outline: 'none' }}
+      >
+        <Outlet />
+      </Box>
+    </Box>
   );
 }

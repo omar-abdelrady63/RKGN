@@ -29,6 +29,7 @@ export const getGitHubStatus = () => api.get('/github/status');
 export const saveGitHubToken = (token) => api.post('/github/token', { token });
 export const disconnectGitHub = () => api.delete('/github/token');
 export const exportProjectToGitHub = (data) => api.post('/github/export', data);
+export const syncProjectToGitHub = (data) => api.post('/github/sync', data);
 
 export const getTemplates = (params) => api.get('/templates', { params });
 export const getTemplate = (id) => api.get(`/templates/${id}`);

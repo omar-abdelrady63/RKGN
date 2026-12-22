@@ -1,11 +1,11 @@
 import { Box, Typography, Switch, useTheme } from '@mui/material';
-import { Check } from 'lucide-react';
 import { STACK_CATALOG } from '../../data/stacks';
-import { FONT_MONO, EASE_STANDARD } from '../../theme/tokens';
+import { FONT_MONO, EASE_STANDARD, getStackColor } from '../../theme/tokens';
 
 export default function TechStackStep({ formData, setFormData }) {
   const theme = useTheme();
   const t = theme.palette.rkgn;
+  const mode = theme.palette.mode;
 
   const handleSelectStack = (stack) => {
     setFormData({
@@ -19,23 +19,24 @@ export default function TechStackStep({ formData, setFormData }) {
   return (
     <Box>
       <Box sx={{ mb: 3 }}>
-        <Typography variant="h6" sx={{ fontWeight: 500, color: t.textPrimary, mb: 0.5 }}>
+        <Typography variant="h6" sx={{ fontWeight: 600, color: t.textPrimary, mb: 0.5 }}>
           Select language and framework
         </Typography>
-        <Typography sx={{ fontSize: '0.875rem', color: t.textSecondary }}>
-          Each language maps to an idiomatic backend framework template with pre-wired routing and database drivers.
+        <Typography sx={{ fontSize: '0.86rem', color: t.textSecondary }}>
+          Each language maps to an idiomatic backend template with pre-wired routing and database drivers.
         </Typography>
       </Box>
 
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
-          gap: 1.75,
+          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
+          gap: 1.5,
         }}
       >
         {STACK_CATALOG.map((stack) => {
           const isSelected = formData.language === stack.language;
+          const lineColor = getStackColor(stack.framework, mode);
           return (
             <Box
               key={stack.language}
@@ -45,12 +46,13 @@ export default function TechStackStep({ formData, setFormData }) {
               aria-pressed={isSelected}
               sx={{
                 appearance: 'none',
+                position: 'relative',
                 textAlign: 'left',
                 p: 2.25,
-                borderRadius: '10px',
-                border: '1px solid',
-                borderColor: isSelected ? t.accentBorder : t.borderSubtle,
-                backgroundColor: isSelected ? t.accentSubtle : t.bgRaised,
+                pl: 2.5,
+                borderRadius: '4px',
+                border: `1px solid ${isSelected ? lineColor : t.borderDefault}`,
+                backgroundColor: isSelected ? t.bgRaised : t.bgBase,
                 cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
@@ -58,49 +60,49 @@ export default function TechStackStep({ formData, setFormData }) {
                 gap: 1.5,
                 transition: `border-color 140ms ${EASE_STANDARD}, background-color 140ms ${EASE_STANDARD}`,
                 '&:hover': {
-                  borderColor: isSelected ? t.accent : t.borderDefault,
+                  borderColor: isSelected ? lineColor : t.borderStrong,
+                  backgroundColor: t.bgRaised,
                 },
+                '&::before': {
+                  content: '""',
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: isSelected ? '2px' : '1px',
+                  backgroundColor: lineColor,
+                },
+                ...(isSelected
+                  ? {
+                      '&::after': {
+                        content: '""',
+                        position: 'absolute',
+                        left: '4px',
+                        top: 0,
+                        bottom: 0,
+                        width: '1px',
+                        backgroundColor: lineColor,
+                      },
+                    }
+                  : {}),
               }}
             >
               <Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 0.75 }}>
-                  <Typography sx={{ fontSize: '0.95rem', fontWeight: 500, color: t.textPrimary }}>
+                  <Typography sx={{ fontSize: '0.94rem', fontWeight: 600, color: t.textPrimary }}>
                     {stack.frameworkLabel}
                   </Typography>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Typography
-                      sx={{
-                        fontFamily: FONT_MONO,
-                        fontSize: '0.7rem',
-                        color: isSelected ? t.accentText : t.textMuted,
-                        px: 0.85,
-                        py: 0.2,
-                        borderRadius: '4px',
-                        backgroundColor: isSelected ? 'transparent' : t.bgSurface,
-                        border: `1px solid ${isSelected ? t.accentBorder : t.borderSubtle}`,
-                      }}
-                    >
-                      {stack.languageLabel}
-                    </Typography>
-                    {isSelected && (
-                      <Box
-                        sx={{
-                          width: 18,
-                          height: 18,
-                          borderRadius: '50%',
-                          bgcolor: t.accent,
-                          color: '#FFFFFF',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Check size={11} strokeWidth={2.5} />
-                      </Box>
-                    )}
-                  </Box>
+                  <Typography
+                    sx={{
+                      fontFamily: FONT_MONO,
+                      fontSize: '0.68rem',
+                      color: isSelected ? lineColor : t.textMuted,
+                    }}
+                  >
+                    {stack.languageLabel}
+                  </Typography>
                 </Box>
-                <Typography sx={{ fontSize: '0.8125rem', color: t.textSecondary, lineHeight: 1.5 }}>
+                <Typography sx={{ fontSize: '0.8rem', color: t.textSecondary, lineHeight: 1.5 }}>
                   {stack.summary}
                 </Typography>
               </Box>
@@ -110,15 +112,15 @@ export default function TechStackStep({ formData, setFormData }) {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  pt: 1.25,
+                  pt: 1.15,
                   borderTop: `1px solid ${t.borderSubtle}`,
                   fontFamily: FONT_MONO,
-                  fontSize: '0.7rem',
+                  fontSize: '0.68rem',
                   color: t.textMuted,
                 }}
               >
                 <span>{stack.runtime}</span>
-                <span>{stack.orm}</span>
+                <span>{stack.ext}</span>
               </Box>
             </Box>
           );
@@ -130,9 +132,8 @@ export default function TechStackStep({ formData, setFormData }) {
           sx={{
             mt: 2.5,
             p: 2,
-            borderRadius: '10px',
             border: `1px solid ${t.borderDefault}`,
-            backgroundColor: t.bgRaised,
+            backgroundColor: t.bgBase,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -140,10 +141,10 @@ export default function TechStackStep({ formData, setFormData }) {
           }}
         >
           <Box>
-            <Typography sx={{ fontSize: '0.875rem', fontWeight: 500, color: t.textPrimary }}>
+            <Typography sx={{ fontSize: '0.875rem', fontWeight: 600, color: t.textPrimary }}>
               Include Django REST Framework (DRF)
             </Typography>
-            <Typography sx={{ fontSize: '0.8125rem', color: t.textSecondary }}>
+            <Typography sx={{ fontSize: '0.8rem', color: t.textSecondary }}>
               Adds serializer classes, ViewSets, and REST API router bindings to the generated Django app.
             </Typography>
           </Box>

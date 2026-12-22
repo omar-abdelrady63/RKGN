@@ -52,7 +52,6 @@ function CreateProject() {
 
   useEffect(() => {
     if (!needsFetch) return;
-
     let active = true;
     getTemplate(templateIdParam)
       .then((res) => {
@@ -63,7 +62,6 @@ function CreateProject() {
         if (!active) return;
         setFetched({ id: templateIdParam, data: null });
       });
-
     return () => {
       active = false;
     };
@@ -87,9 +85,9 @@ function CreateProject() {
   if (loadingTemplate) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '50vh', gap: 1.5 }}>
-        <CircularProgress size={22} />
-        <Typography sx={{ fontSize: '0.875rem', color: t.textSecondary }}>
-          Loading template blueprint...
+        <CircularProgress size={20} />
+        <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.8rem', color: t.textSecondary }}>
+          Loading template blueprint…
         </Typography>
       </Box>
     );
@@ -105,7 +103,6 @@ function CreateProject() {
             mb: 3,
             px: 2.25,
             py: 1.5,
-            borderRadius: '10px',
             backgroundColor: t.accentSubtle,
             border: `1px solid ${t.accentBorder}`,
             display: 'flex',
@@ -116,16 +113,16 @@ function CreateProject() {
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-            <LayoutGrid size={16} strokeWidth={1.7} color={t.accentText} />
+            <LayoutGrid size={15} strokeWidth={1.7} color={t.accentText} />
             <Box>
-              <Typography sx={{ fontSize: '0.84rem', fontWeight: 500, color: t.textPrimary }}>
-                Starting from template:{' '}
+              <Typography sx={{ fontSize: '0.84rem', fontWeight: 600, color: t.textPrimary }}>
+                Pre-filled from template:{' '}
                 <Box component="span" sx={{ color: t.accentText }}>
                   {template.name}
                 </Box>
               </Typography>
-              <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.72rem', color: t.textSecondary }}>
-                Pre-filled stack, database, and {template.models?.length || 0} models. Customize any step before generating.
+              <Typography sx={{ fontFamily: FONT_MONO, fontSize: '0.7rem', color: t.textSecondary }}>
+                {template.models?.length || 0} models loaded. Customize any step before generating.
               </Typography>
             </Box>
           </Box>
@@ -137,7 +134,7 @@ function CreateProject() {
             <Button
               size="small"
               variant="text"
-              startIcon={<X size={14} strokeWidth={1.7} />}
+              startIcon={<X size={13} strokeWidth={1.8} />}
               onClick={handleClearTemplate}
               sx={{ color: t.textSecondary }}
             >

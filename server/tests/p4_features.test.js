@@ -211,8 +211,10 @@ describe('P4 product features API', () => {
                 }
                 if (url.endsWith('/user/repos') && method === 'POST') {
                     const body = JSON.parse(opts.body);
+                    expect(body.auto_init).toBe(true);
                     return makeRes(201, {
                         name: body.name,
+                        default_branch: 'main',
                         html_url: `https://github.com/octodev/${body.name}`
                     });
                 }
@@ -223,7 +225,26 @@ describe('P4 product features API', () => {
                     return makeRes(201, { sha: 'treesha123' });
                 }
                 if (url.includes('/git/commits') && method === 'POST') {
+                    const body = JSON.parse(opts.body);
+                    if (body.parents?.length > 0) {
+                        expect(body.parents).toEqual(['commitsha1234567']);
+                        expect(body.message).toBe('Add health check endpoint');
+                        return makeRes(201, { sha: 'commitsha_update' });
+                    }
                     return makeRes(201, { sha: 'commitsha1234567' });
+                }
+                if (url.endsWith('/git/ref/heads/main') && method === 'GET') {
+                    return makeRes(200, { object: { sha: 'commitsha1234567' } });
+                }
+                if (url.endsWith('/git/refs/heads/main') && method === 'PATCH') {
+                    const body = JSON.parse(opts.body);
+                    if (body.sha === 'commitsha1234567') {
+                        expect(body.force).toBe(true);
+                    } else {
+                        expect(body.force).toBe(false);
+                        expect(body.sha).toBe('commitsha_update');
+                    }
+                    return makeRes(200, { ref: 'refs/heads/main' });
                 }
                 if (url.includes('/git/refs') && method === 'POST') {
                     return makeRes(201, { ref: 'refs/heads/main' });
@@ -262,6 +283,12 @@ describe('P4 product features API', () => {
             const me = await request(app).get('/api/auth/user').set('x-auth-token', ownerToken);
             expect(me.body.githubToken).toBeUndefined();
 
+            const syncBeforeExport = await request(app)
+                .post('/api/github/sync')
+                .set('x-auth-token', ownerToken)
+                .send({ projectId: project._id, commitMessage: 'Too early' });
+            expect(syncBeforeExport.status).toBe(400);
+
             const exported = await request(app)
                 .post('/api/github/export')
                 .set('x-auth-token', ownerToken)
@@ -278,6 +305,30 @@ describe('P4 product features API', () => {
             expect(exported.status).toBe(201);
             expect(exported.body.fullName).toBe('octodev/billing-export');
             expect(exported.body.files).toBe(2);
+            expect(exported.body.githubRepo.fullName).toBe('octodev/billing-export');
+            expect(exported.body.githubRepo.lastCommitSha).toBe('commitsha1234567');
+
+            const storedAfterExport = await Project.findById(project._id);
+            expect(storedAfterExport.githubRepo.fullName).toBe('octodev/billing-export');
+
+            const synced = await request(app)
+                .post('/api/github/sync')
+                .set('x-auth-token', ownerToken)
+                .send({
+                    projectId: project._id,
+                    commitMessage: 'Add health check endpoint',
+                    files: [
+                        { path: 'README.md', content: '# Billing v2' },
+                        { path: '.env', content: 'SECRET=never' },
+                        { path: 'src/health.js', content: 'module.exports = () => ({ ok: true });' }
+                    ]
+                });
+            expect(synced.status).toBe(200);
+            expect(synced.body.commitSha).toBe('commitsha_update');
+            expect(synced.body.files).toBe(2);
+
+            const storedAfterSync = await Project.findById(project._id);
+            expect(storedAfterSync.githubRepo.lastCommitSha).toBe('commitsha_update');
 
             const forbidden = await request(app)
                 .post('/api/github/export')
@@ -290,6 +341,78 @@ describe('P4 product features API', () => {
                 .set('x-auth-token', ownerToken);
             expect(disconnect.status).toBe(200);
             expect(disconnect.body.connected).toBe(false);
+        });
+
+        test('syncs an unlinked project to an existing repo by repoName and links it', async () => {
+            const mockFetch = jest.fn(async (url, opts = {}) => {
+                const method = opts.method || 'GET';
+                const makeRes = (status, body) => ({
+                    ok: status >= 200 && status < 300,
+                    status,
+                    text: async () => JSON.stringify(body)
+                });
+
+                if (url.endsWith('/user') && method === 'GET') {
+                    return makeRes(200, { login: 'octodev' });
+                }
+                if (url.endsWith('/repos/octodev/existing-repo/git/ref/heads/main') && method === 'GET') {
+                    return makeRes(200, { object: { sha: 'commitsha1234567' } });
+                }
+                if (url.endsWith('/repos/octodev/existing-repo/git/blobs') && method === 'POST') {
+                    return makeRes(201, { sha: 'blobsha123' });
+                }
+                if (url.endsWith('/repos/octodev/existing-repo/git/trees') && method === 'POST') {
+                    return makeRes(201, { sha: 'treesha123' });
+                }
+                if (url.endsWith('/repos/octodev/existing-repo/git/commits') && method === 'POST') {
+                    const body = JSON.parse(opts.body);
+                    expect(body.parents).toEqual(['commitsha1234567']);
+                    expect(body.message).toBe('Sync existing repo');
+                    return makeRes(201, { sha: 'commitsha_existing' });
+                }
+                if (url.endsWith('/repos/octodev/existing-repo/git/refs/heads/main') && method === 'PATCH') {
+                    return makeRes(200, { ref: 'refs/heads/main' });
+                }
+                return makeRes(404, { message: 'Not Found' });
+            });
+            global.fetch = mockFetch;
+
+            const connect = await request(app)
+                .post('/api/github/token')
+                .set('x-auth-token', ownerToken)
+                .send({ token: 'ghp_1234567890abcdefghijklmnop' });
+            expect(connect.status).toBe(200);
+
+            const invalidRepo = await request(app)
+                .post('/api/github/sync')
+                .set('x-auth-token', ownerToken)
+                .send({
+                    projectId: project._id,
+                    repoName: '../evil',
+                    commitMessage: 'Bad'
+                });
+            expect(invalidRepo.status).toBe(400);
+
+            const synced = await request(app)
+                .post('/api/github/sync')
+                .set('x-auth-token', ownerToken)
+                .send({
+                    projectId: project._id,
+                    repoName: 'existing-repo',
+                    commitMessage: 'Sync existing repo',
+                    files: [{ path: 'README.md', content: '# Existing' }]
+                });
+            expect(synced.status).toBe(200);
+            expect(synced.body.fullName).toBe('octodev/existing-repo');
+            expect(synced.body.githubRepo.fullName).toBe('octodev/existing-repo');
+            expect(synced.body.commitSha).toBe('commitsha_existing');
+
+            const calledUrls = mockFetch.mock.calls.map(([url]) => url);
+            expect(calledUrls.some((url) => url.includes('/repos/octodev/existing-repo/'))).toBe(true);
+
+            const stored = await Project.findById(project._id);
+            expect(stored.githubRepo.fullName).toBe('octodev/existing-repo');
+            expect(stored.githubRepo.lastCommitSha).toBe('commitsha_existing');
         });
     });
 

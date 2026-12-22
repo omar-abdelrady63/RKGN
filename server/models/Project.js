@@ -39,6 +39,15 @@ const ProjectSchema = new mongoose.Schema({
         config: { type: Object, required: true },
         createdAt: { type: Date, default: Date.now }
     }],
+    githubRepo: {
+        owner: String,
+        repo: String,
+        fullName: String,
+        url: String,
+        branch: { type: String, default: 'main' },
+        lastCommitSha: String,
+        lastPushedAt: Date
+    },
     downloads: { type: Number, default: 0 }
 }, { timestamps: true });
 

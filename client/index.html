@@ -7,20 +7,20 @@
   <link rel="apple-touch-icon" href="/logo.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <meta name="theme-color" content="#0B0D10" />
+  <meta name="theme-color" content="#111214" />
   <script>
     try {
-      if (localStorage.getItem('themeMode') === 'light' && location.pathname !== '/') {
+      if (localStorage.getItem('themeMode') === 'light') {
         document.documentElement.dataset.theme = 'light';
         document.querySelector('meta[name="color-scheme"]').content = 'light';
-        document.querySelector('meta[name="theme-color"]').content = '#F8F9FB';
+        document.querySelector('meta[name="theme-color"]').content = '#F2F0E9';
       }
     } catch {}
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
   <meta

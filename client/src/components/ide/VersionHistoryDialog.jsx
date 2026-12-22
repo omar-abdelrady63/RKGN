@@ -151,7 +151,7 @@ export default function VersionHistoryDialog({ open, onClose, projectId, onResto
         sx: {
           backgroundColor: t.bgSurface,
           border: `1px solid ${t.borderDefault}`,
-          borderRadius: '12px',
+          borderRadius: '6px',
         },
       }}
     >
@@ -193,7 +193,7 @@ export default function VersionHistoryDialog({ open, onClose, projectId, onResto
           sx={{
             p: 2,
             mb: 2.5,
-            borderRadius: '10px',
+            borderRadius: '4px',
             backgroundColor: t.bgCanvas,
             border: `1px solid ${t.borderSubtle}`,
           }}
@@ -257,7 +257,7 @@ export default function VersionHistoryDialog({ open, onClose, projectId, onResto
                 <Box
                   key={ver._id}
                   sx={{
-                    borderRadius: '10px',
+                    borderRadius: '4px',
                     border: `1px solid ${t.borderSubtle}`,
                     backgroundColor: t.bgCanvas,
                     overflow: 'hidden',

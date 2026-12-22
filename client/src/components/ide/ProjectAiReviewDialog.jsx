@@ -66,7 +66,7 @@ export default function ProjectAiReviewDialog({ open, onClose, plan, onApply }) 
         sx: {
           backgroundColor: t.bgSurface,
           border: `1px solid ${t.borderDefault}`,
-          borderRadius: '12px',
+          borderRadius: '6px',
         },
       }}
     >
@@ -106,7 +106,7 @@ export default function ProjectAiReviewDialog({ open, onClose, plan, onApply }) 
               <Box
                 key={change.path}
                 sx={{
-                  borderRadius: '10px',
+                  borderRadius: '4px',
                   border: `1px solid ${checked ? t.borderDefault : t.borderSubtle}`,
                   backgroundColor: t.bgCanvas,
                   overflow: 'hidden',

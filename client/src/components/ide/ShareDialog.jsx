@@ -116,7 +116,7 @@ export default function ShareDialog({ open, onClose, projectId }) {
         sx: {
           backgroundColor: t.bgSurface,
           border: `1px solid ${t.borderDefault}`,
-          borderRadius: '12px',
+          borderRadius: '6px',
         },
       }}
     >
@@ -156,7 +156,7 @@ export default function ShareDialog({ open, onClose, projectId }) {
           sx={{
             p: 2,
             mb: 2.5,
-            borderRadius: '10px',
+            borderRadius: '4px',
             backgroundColor: t.bgCanvas,
             border: `1px solid ${t.borderSubtle}`,
           }}
@@ -194,7 +194,7 @@ export default function ShareDialog({ open, onClose, projectId }) {
               sx={{
                 mt: 2,
                 p: 1.5,
-                borderRadius: '8px',
+                borderRadius: '4px',
                 backgroundColor: t.accentSubtle,
                 border: `1px solid ${t.accentBorder}`,
               }}
@@ -256,7 +256,7 @@ export default function ShareDialog({ open, onClose, projectId }) {
                 sx={{
                   px: 2,
                   py: 1.25,
-                  borderRadius: '8px',
+                  borderRadius: '4px',
                   border: `1px solid ${t.borderSubtle}`,
                   backgroundColor: t.bgCanvas,
                   display: 'flex',
